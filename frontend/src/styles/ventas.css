@@ -1,0 +1,926 @@
+/* ============================================================
+   Módulo Ventas
+   Estilos aditivos: no modifican reglas de otros módulos.
+   ============================================================ */
+
+.ventas-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.ventas-cabecera {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ventas-titulo {
+  font-size: 24px;
+  line-height: 1.2;
+  color: #0f172a;
+}
+
+.ventas-subtitulo {
+  color: #64748b;
+  font-size: 13px;
+  margin-top: 2px;
+}
+
+.ventas-contador {
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.ventas-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  padding: 16px 18px;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.ventas-aviso {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 12px;
+  padding: 14px 18px;
+  color: #92400e;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ventas-vacio {
+  color: #64748b;
+  font-size: 14px;
+  padding: 8px 0;
+}
+
+/* ============================ REGISTRAR ============================ */
+
+.compradores-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.comprador-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.comprador-card:hover {
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.09);
+  transform: translateY(-2px);
+}
+
+.comprador-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.comprador-avatar {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #eef5ec;
+  color: #2d5a27;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.comprador-info {
+  min-width: 0;
+}
+
+.comprador-info h3 {
+  font-size: 15px;
+  color: #0f172a;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.comprador-contacto {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.comprador-meta {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.comprador-meta div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.comprador-meta dt {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.comprador-meta dd {
+  margin: 0;
+  font-size: 13px;
+  color: #334155;
+  word-break: break-word;
+}
+
+.comprador-vender {
+  margin-top: auto;
+  width: 100%;
+}
+
+.lote-chip-kg {
+  font-weight: 600;
+  color: #64748b;
+}
+
+/* ============================= PRECIOS ============================= */
+
+.precios-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.precio-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px 18px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.precio-card-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.precio-card-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: #f8fafc;
+  color: #475569;
+}
+
+.precio-card-input input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.precio-card-unidad {
+  font-size: 12px;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.precios-hint {
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.precios-acciones {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ======================= HISTORIAL (CONSULTAR) ======================= */
+
+/* La tabla tiene 11 columnas: se compacta para que la ultima (Total) no
+   herede los 240px fijos y centrados de tables.css, que aplastaban al resto. */
+.ventas-tabla-historial {
+  overflow-x: auto;
+}
+
+.ventas-tabla-historial table {
+  min-width: 1080px;
+}
+
+.ventas-tabla-historial th,
+.ventas-tabla-historial td {
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.ventas-tabla-historial th {
+  white-space: nowrap;
+}
+
+/* Lote y Productor no se recortan con el max-width global de 140px. */
+.ventas-tabla-historial td:nth-child(3),
+.ventas-tabla-historial td:nth-child(4) {
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+/* Total conserva solo su ancho real y se alinea a la derecha. */
+.ventas-tabla-historial th:last-child,
+.ventas-tabla-historial td:last-child {
+  min-width: 0;
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+  padding-right: 18px;
+}
+
+/* =========================== COMPRADORES =========================== */
+
+/* Espacio suficiente para "Editar" + "Desactivar"/"Reactivar". */
+.ventas-tabla-compradores th:last-child,
+.ventas-tabla-compradores td:last-child {
+  min-width: 230px;
+  white-space: nowrap;
+}
+
+.ventas-tabla-compradores .actions {
+  align-items: center;
+}
+
+/* Botones solo de esta tabla: ancho automatico y padding propio para que
+   "Desactivar" no se desborde del width:100px global. No afecta a otros
+   modulos que reutilizan .btn-edit / .btn-delete / .btn-reactivar. */
+.ventas-tabla-compradores .actions .btn-edit,
+.ventas-tabla-compradores .actions .btn-delete,
+.ventas-tabla-compradores .actions .btn-reactivar {
+  width: auto;
+  min-width: 104px;
+  padding: 8px 14px;
+  border: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ============================ MODAL VENTA ============================ */
+
+.modal.venta-modal {
+  width: min(1080px, 95vw);
+  max-width: 95vw;
+  max-height: 92vh;
+  padding: 16px 24px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.modal.venta-modal h2 {
+  flex: 0 0 auto;
+  font-size: 20px;
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+}
+
+.venta-comprador {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+}
+
+.venta-comprador > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.venta-comprador strong {
+  font-size: 15px;
+  color: #0f172a;
+}
+
+.venta-comprador span {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.venta-comprador > div span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.venta-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.venta-form .campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.venta-form .campo > span:first-child {
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.venta-form input,
+.venta-form select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  font-size: 14px;
+  background: #fff;
+  color: #0f172a;
+  outline: none;
+  transition: border 0.2s ease, box-shadow 0.2s ease;
+}
+
+.venta-form input:focus,
+.venta-form select:focus {
+  border-color: #3e7039;
+  box-shadow: 0 0 0 3px rgba(62, 112, 57, 0.15);
+}
+
+.venta-form .campo-completo {
+  grid-column: span 2;
+}
+
+.campo-fijo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 14px;
+  color: #334155;
+}
+
+.campo-precio {
+  font-weight: 700;
+  color: #2d5a27;
+}
+
+.campo-total {
+  font-size: 18px;
+}
+
+.venta-sin-calidad {
+  color: #b45309;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.venta-equivalencia {
+  grid-column: span 2;
+  font-size: 12px;
+  color: #64748b;
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+
+.venta-error {
+  grid-column: span 2;
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+.venta-acciones {
+  margin-top: 4px;
+}
+
+.campo-check {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #334155;
+  text-transform: none !important;
+}
+
+.campo-check input {
+  width: auto;
+}
+
+.venta-total-celda {
+  font-weight: 700;
+  color: #2d5a27;
+}
+
+/* ===================== CONFIGURACIÓN (Header) ===================== */
+
+.config-presentaciones {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.config-presentacion-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 14px;
+  background: #f8fafc;
+}
+
+.config-presentacion-fila > span {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.config-presentacion-fila .config-peso {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #475569;
+  font-size: 13px;
+}
+
+.config-presentacion-fila input {
+  width: 100px;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 14px;
+  text-align: right;
+}
+
+.config-presentacion-fija {
+  font-size: 12px;
+  color: #64748b;
+  font-style: italic;
+}
+
+.config-ayuda {
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+/* ===================== VENTA MULTI-LOTE (modal) ===================== */
+
+.venta-seccion {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 6px 12px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.venta-form.venta-form-multilote {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(320px, 360px) minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  gap: 8px;
+  align-content: start;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+  overscroll-behavior: contain;
+}
+
+.venta-form-multilote::-webkit-scrollbar {
+  width: 8px;
+}
+
+.venta-form-multilote::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+.venta-form-multilote::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.venta-form-multilote .venta-seccion-a {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.venta-form-multilote .venta-seccion-b {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.venta-form-multilote .venta-seccion-c {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-height: 0;
+}
+
+.venta-form-multilote .venta-seccion-d {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+
+.venta-comercial {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.venta-comercial-dato {
+  flex: 0 1 200px;
+}
+
+.venta-comercial-error {
+  flex: 1 1 200px;
+  min-width: 160px;
+  font-size: 12px;
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+
+.venta-hint {
+  font-size: 12px;
+  color: #64748b;
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+
+.venta-comercial .venta-acciones {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 0 auto;
+}
+
+.venta-comercial .venta-acciones button {
+  flex: 0 0 auto;
+  min-width: 140px;
+}
+
+.venta-seccion-titulo {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.venta-seccion-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.venta-seccion-grid .campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.venta-seccion-grid .campo > span:first-child {
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.venta-vacio {
+  font-size: 13px;
+  color: #64748b;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.lotes-seleccion {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  flex: 1 1 auto;
+  min-height: 0;
+  align-content: start;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+  overscroll-behavior: contain;
+}
+
+.lotes-seleccion::-webkit-scrollbar {
+  width: 8px;
+}
+
+.lotes-seleccion::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+.lotes-seleccion::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.lote-seleccion-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  padding: 8px 10px;
+  transition: border 0.2s ease, background 0.2s ease;
+}
+
+.lote-seleccion-card.activo {
+  border-color: #3e7039;
+  background: #f1f7f0;
+}
+
+.lote-seleccion-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.lote-seleccion-cabecera input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  accent-color: #3e7039;
+}
+
+.lote-seleccion-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.lote-seleccion-texto strong {
+  font-size: 13px;
+  color: #0f172a;
+}
+
+.lote-seleccion-texto span {
+  font-size: 11px;
+  color: #64748b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lote-seleccion-asignacion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.lote-seleccion-asignacion input {
+  width: 68px;
+  padding: 6px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 13px;
+  background: #fff;
+  color: #0f172a;
+  text-align: right;
+  outline: none;
+}
+
+.lote-seleccion-asignacion input:focus {
+  border-color: #3e7039;
+  box-shadow: 0 0 0 3px rgba(62, 112, 57, 0.15);
+}
+
+.lote-seleccion-disponible {
+  font-size: 11px;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.lote-seleccion-retirar {
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 11px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex: 0 0 auto;
+  transition: background 0.2s ease;
+}
+
+.lote-seleccion-retirar:hover {
+  background: #fecaca;
+}
+
+.venta-resumen-lotes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.venta-resumen-lotes > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 6px 12px;
+}
+
+.venta-resumen-lotes strong {
+  color: #0f172a;
+}
+
+.venta-resumen-lotes .restante.pendiente {
+  border-color: #fcd34d;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.venta-resumen-lotes .restante.pendiente strong {
+  color: #92400e;
+}
+
+.venta-resumen-lotes .restante.completo {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.venta-resumen-lotes .restante.completo strong {
+  color: #166534;
+}
+
+/* ============================ RESPONSIVE ============================ */
+
+@media (max-height: 760px) {
+  .lote-seleccion-card {
+    padding: 5px 10px;
+  }
+
+  .lote-seleccion-texto strong,
+  .lote-seleccion-texto span {
+    line-height: 1.25;
+  }
+}
+
+@media (max-width: 1024px) {
+  .modal.venta-modal {
+    height: auto;
+  }
+
+  .venta-form.venta-form-multilote {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: max-content;
+    overflow-y: auto;
+    padding-right: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+
+  .venta-form.venta-form-multilote .campo-completo {
+    grid-column: 1;
+  }
+
+  .venta-form-multilote .venta-seccion-a,
+  .venta-form-multilote .venta-seccion-b,
+  .venta-form-multilote .venta-seccion-c,
+  .venta-form-multilote .venta-seccion-d {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .venta-form-multilote .venta-seccion-c {
+    min-height: auto;
+  }
+
+  .lotes-seleccion {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex: 0 0 auto;
+    overflow-y: visible;
+    padding-right: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .precios-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .venta-form {
+    grid-template-columns: 1fr;
+  }
+
+  .venta-form .campo-completo,
+  .venta-equivalencia,
+  .venta-error {
+    grid-column: 1;
+  }
+
+  .modal.venta-modal {
+    width: 94vw;
+    padding: 18px;
+  }
+
+  .venta-seccion-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .lotes-seleccion {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lote-seleccion-asignacion {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}

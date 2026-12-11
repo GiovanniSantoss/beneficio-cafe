@@ -12,5 +12,6 @@ public record InventarioResumenDTO(
         long lotesCancelados,
         long lotesAgotados,
         long lotesSinInventario,
-        long lotesSinUbicacion) {
+        InventarioCalidadResumenDTO calidad,
+        InventarioVariedadResumenDTO variedades) {
 }

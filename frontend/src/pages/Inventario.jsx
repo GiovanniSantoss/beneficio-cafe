@@ -1,10 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Capa from "../components/Capa";
 import ResumenInventario from "../components/ResumenInventario";
 import GraficaEtapas from "../components/GraficaEtapas";
 import TablaInventario from "../components/TablaInventario";
 import DetalleInventario from "../components/DetalleInventario";
+import InformacionComplementariaInventario from "../components/InformacionComplementariaInventario";
+import ModalConsultaInventario from "../components/ModalConsultaInventario";
+import CalidadBadge from "../components/CalidadBadge";
+import { codigoVariante, nombreVariante } from "../utils/varianteCafe";
 import "../styles/Inventario.css";
+
+import { apiFetch } from "../api/client";
 
 const API = "http://localhost:8080";
 
@@ -13,6 +19,36 @@ const FILTROS_INICIALES = {
   etapa: "TODAS",
   estado: "CON_STOCK",
   soloVendibles: false,
+};
+
+const formatoKg = (valor) =>
+  Number(valor ?? 0).toLocaleString("es-MX", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
+
+const formatoFecha = (valor) => {
+  if (!valor) return "—";
+  const fecha = new Date(valor);
+  if (Number.isNaN(fecha.getTime())) return "—";
+  return fecha.toLocaleString("es-MX", {
+    dateStyle: "short",
+    timeStyle: "short",
+  });
+};
+
+const ETIQUETA_ETAPA = {
+  CEREZA: "Cereza",
+  PERGAMINO: "Pergamino",
+  ORO: "Oro",
+};
+
+const ESTADO_STOCK = {
+  VENDIBLE: { clase: "vendible", texto: "Vendible" },
+  EN_PROCESO: { clase: "en-proceso", texto: "En proceso" },
+  AGOTADO: { clase: "agotado", texto: "Agotado" },
+  CANCELADO: { clase: "cancelado", texto: "Cancelado" },
+  SIN_INVENTARIO: { clase: "sin-inventario", texto: "Sin inventario" },
 };
 
 function EsqueletoResumen() {
@@ -39,11 +75,25 @@ function Inventario() {
   const [qDebounced, setQDebounced] = useState("");
 
   const [loading, setLoading] = useState(true);
-  const [actualizando, setActualizando] = useState(false);
   const [error, setError] = useState(null);
   const [vista, setVista] = useState("graficas");
 
+  const fetchingRef = useRef(false);
+  const requestIdRef = useRef(0);
+
   const [detalle, setDetalle] = useState(null);
+  const [modalCalidad, setModalCalidad] = useState({
+    abierto: false,
+    loading: false,
+    error: null,
+    filas: [],
+  });
+  const [modalVariedades, setModalVariedades] = useState({
+    abierto: false,
+    loading: false,
+    error: null,
+    filas: [],
+  });
 
   // Evita consultar en cada tecla
   useEffect(() => {
@@ -52,7 +102,7 @@ function Inventario() {
   }, [filtros.q]);
 
   const cargarResumen = useCallback(async () => {
-    const res = await fetch(`${API}/inventario/resumen`);
+    const res = await apiFetch(`${API}/inventario/resumen`);
     if (!res.ok) throw new Error("No se pudo cargar el resumen de inventario.");
     return res.json();
   }, []);
@@ -65,59 +115,75 @@ function Inventario() {
     if (qDebounced.trim()) params.set("q", qDebounced.trim());
     if (filtros.soloVendibles) params.set("soloVendibles", "true");
 
-    const res = await fetch(`${API}/inventario?${params.toString()}`);
+    const res = await apiFetch(`${API}/inventario?${params.toString()}`);
     if (!res.ok) throw new Error("No se pudo cargar el inventario.");
     return res.json();
   }, [filtros.etapa, filtros.estado, filtros.soloVendibles, qDebounced]);
 
-  const cargarTodo = useCallback(async () => {
-    try {
-      const [r, l] = await Promise.all([cargarResumen(), cargarListado()]);
-      setResumen(r);
-      setItems(l);
-      setError(null);
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setLoading(false);
-      setActualizando(false);
-    }
-  }, [cargarResumen, cargarListado]);
+  const refrescar = useCallback(
+    async ({ silencioso = false } = {}) => {
+      if (silencioso && fetchingRef.current) return;
+      fetchingRef.current = true;
+      const reqId = ++requestIdRef.current;
+      if (!silencioso) setLoading(true);
 
-  useEffect(() => {
-    let activo = true;
-
-    const cargar = async () => {
       try {
         const [r, l] = await Promise.all([cargarResumen(), cargarListado()]);
-
-        if (!activo) return;
-
+        if (reqId !== requestIdRef.current) return;
         setResumen(r);
         setItems(l);
         setError(null);
       } catch (e) {
-        if (activo) setError(e.message);
+        if (reqId !== requestIdRef.current) return;
+        // Refresco silencioso: no borra datos previos ni interrumpe la vista.
+        if (!silencioso) setError(e.message);
       } finally {
-        if (activo) {
+        if (reqId === requestIdRef.current) {
+          fetchingRef.current = false;
           setLoading(false);
-          setActualizando(false);
         }
+      }
+    },
+    [cargarResumen, cargarListado],
+  );
+
+  // Carga inicial y recarga al cambiar filtros/búsqueda.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      void refrescar();
+    }, 0);
+    return () => clearTimeout(t);
+  }, [refrescar]);
+
+  // Actualización automática constante (sin polling cuando la pestaña está oculta).
+  useEffect(() => {
+    const INTERVALO_MS = 30000;
+
+    const tick = () => {
+      if (document.visibilityState === "visible") {
+        refrescar({ silencioso: true });
       }
     };
 
-    cargar();
+    const id = setInterval(tick, INTERVALO_MS);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refrescar({ silencioso: true });
+    };
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
 
     return () => {
-      activo = false;
+      clearInterval(id);
+      window.removeEventListener("focus", onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [cargarResumen, cargarListado]);
+  }, [refrescar]);
 
   const abrirDetalle = async (idLote) => {
     setDetalle({ idLote, data: null, loading: true, error: null });
 
     try {
-      const res = await fetch(`${API}/inventario/lote/${idLote}`);
+      const res = await apiFetch(`${API}/inventario/lote/${idLote}`);
       if (!res.ok) throw new Error("No se pudo cargar el detalle del lote.");
       const data = await res.json();
       setDetalle({ idLote, data, loading: false, error: null });
@@ -126,20 +192,61 @@ function Inventario() {
     }
   };
 
-  const actualizar = () => {
-    setActualizando(true);
-    cargarTodo();
+  const mensajeErrorFetch = (error, contexto) => {
+    if (error instanceof TypeError && /Failed to fetch/i.test(error.message)) {
+      return `No se pudo conectar con el backend (${API}). Verifica que el servidor esté iniciado y actualizado.`;
+    }
+    return error?.message || contexto;
   };
+
+  const abrirModalCalidad = async () => {
+    setModalCalidad({ abierto: true, loading: true, error: null, filas: [] });
+
+    try {
+      const res = await apiFetch(`${API}/inventario/calidad/detalle`);
+      if (!res.ok) throw new Error("No se pudo cargar la clasificación de calidad.");
+      const filas = await res.json();
+      setModalCalidad({ abierto: true, loading: false, error: null, filas: Array.isArray(filas) ? filas : [] });
+    } catch (e) {
+      setModalCalidad({
+        abierto: true,
+        loading: false,
+        error: mensajeErrorFetch(e, "No se pudo cargar la clasificación de calidad."),
+        filas: [],
+      });
+    }
+  };
+
+  const abrirModalVariedades = async () => {
+    setModalVariedades({ abierto: true, loading: true, error: null, filas: [] });
+
+    try {
+      const res = await apiFetch(`${API}/inventario/variedades/detalle`);
+      if (!res.ok) throw new Error("No se pudo cargar el detalle de variedades.");
+      const filas = await res.json();
+      setModalVariedades({ abierto: true, loading: false, error: null, filas: Array.isArray(filas) ? filas : [] });
+    } catch (e) {
+      setModalVariedades({
+        abierto: true,
+        loading: false,
+        error: mensajeErrorFetch(e, "No se pudo cargar el detalle de variedades."),
+        filas: [],
+      });
+    }
+  };
+
+  const cerrarModalCalidad = useCallback(() => {
+    setModalCalidad((actual) => ({ ...actual, abierto: false }));
+  }, []);
+
+  const cerrarModalVariedades = useCallback(() => {
+    setModalVariedades((actual) => ({ ...actual, abierto: false }));
+  }, []);
 
   const limpiarFiltros = () => setFiltros(FILTROS_INICIALES);
 
   const alertas = resumen
     ? [
-        {
-          clave: "ubicacion",
-          texto: `${resumen.lotesSinUbicacion} lote(s) sin ubicación principal`,
-          activa: resumen.lotesSinUbicacion > 0,
-        },
         {
           clave: "cancelados",
           texto: `${resumen.lotesCancelados} lote(s) cancelado(s)`,
@@ -165,9 +272,7 @@ function Inventario() {
       <div className="inventario-cabecera">
         <div>
           <h1 className="inventario-titulo">Inventario</h1>
-          <p className="inventario-subtitulo">
-            Control de existencias por etapa y lote
-          </p>
+          
         </div>
 
         <div className="inventario-cabecera-acciones">
@@ -192,22 +297,13 @@ function Inventario() {
               Tabla
             </button>
           </div>
-
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={actualizar}
-            disabled={actualizando}
-          >
-            {actualizando ? "Actualizando…" : "Actualizar"}
-          </button>
         </div>
       </div>
 
       {error && (
         <div className="inventario-error" role="alert">
           <p>{error}</p>
-          <button type="button" className="btn-primary" onClick={actualizar}>
+          <button type="button" className="btn-primary" onClick={() => refrescar()}>
             Reintentar
           </button>
         </div>
@@ -217,7 +313,7 @@ function Inventario() {
         <Capa
           numero="01"
           titulo="Resumen general"
-          subtitulo="Existencias actuales por etapa"
+          
         >
           {loading ? (
             <EsqueletoResumen />
@@ -244,6 +340,14 @@ function Inventario() {
                   )}
                 </section>
               </div>
+
+              <InformacionComplementariaInventario
+                calidad={resumen?.calidad}
+                variedades={resumen?.variedades}
+                resumenCargado={Boolean(resumen)}
+                onConsultarCalidad={abrirModalCalidad}
+                onConsultarVariedades={abrirModalVariedades}
+              />
             </>
           )}
         </Capa>
@@ -253,7 +357,7 @@ function Inventario() {
         <Capa
           numero="02"
           titulo="Existencias por lote"
-          subtitulo="Filtra y revisa el stock de cada lote"
+          
           flush
           acciones={
             <span className="inventario-contador">
@@ -265,8 +369,8 @@ function Inventario() {
             <input
               className="search-input"
               type="text"
-              aria-label="Buscar lote, productor, parcela o ubicación"
-              placeholder="Buscar lote, productor, parcela o ubicación…"
+              aria-label="Buscar lote, productor o parcela"
+              placeholder="Buscar lote, productor o parcela…"
               value={filtros.q}
               onChange={(e) => setFiltros({ ...filtros, q: e.target.value })}
             />
@@ -323,6 +427,142 @@ function Inventario() {
       )}
 
       <DetalleInventario detalle={detalle} onCerrar={() => setDetalle(null)} />
+
+      <ModalConsultaInventario
+        abierto={modalCalidad.abierto}
+        titulo="Consultar clasificación"
+        onCerrar={cerrarModalCalidad}
+      >
+        {modalCalidad.loading && <p className="panel-vacio">Cargando clasificación…</p>}
+        {modalCalidad.error && <p className="inventario-modal-error">{modalCalidad.error}</p>}
+        {!modalCalidad.loading && !modalCalidad.error && (
+          <div className="table-container tabla-modal-inventario">
+            <table>
+              <thead>
+                <tr>
+                  <th>Lote</th>
+                  <th>Productor</th>
+                  <th>Cafetal</th>
+                  <th>Variedad</th>
+                  <th>Etapa</th>
+                  <th>Clasificación</th>
+                  <th>Fecha evaluación</th>
+                  <th>Kg actuales</th>
+                </tr>
+              </thead>
+              <tbody>
+                {modalCalidad.filas.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="tabla-vacia">
+                      No hay evaluaciones registradas.
+                    </td>
+                  </tr>
+                ) : (
+                  modalCalidad.filas.map((fila, indice) => (
+                    <tr key={`${fila.idLote}-${fila.etapaEvaluada}-${indice}`}>
+                      <td>#{fila.idLote}</td>
+                      <td>{fila.productor || "—"}</td>
+                      <td>{fila.cafetal || "—"}</td>
+                      <td>
+                        {fila.varianteCafe ? (
+                          <span
+                            className="badge-variedad"
+                            title={`Café ${nombreVariante(fila.varianteCafe)}`}
+                          >
+                            {codigoVariante(fila.varianteCafe)}
+                          </span>
+                        ) : "—"}
+                      </td>
+                      <td>
+                        <span className={`badge-etapa ${(fila.etapaEvaluada ?? "").toLowerCase()}`}>
+                          {ETIQUETA_ETAPA[fila.etapaEvaluada] ?? fila.etapaEvaluada ?? "—"}
+                        </span>
+                      </td>
+                      <td>
+                        <CalidadBadge valor={fila.clasificacion} />
+                      </td>
+                      <td>{formatoFecha(fila.fechaEvaluacion)}</td>
+                      <td>{formatoKg(fila.stockActual)}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </ModalConsultaInventario>
+
+      <ModalConsultaInventario
+        abierto={modalVariedades.abierto}
+        titulo="Consultar detalle"
+        onCerrar={cerrarModalVariedades}
+      >
+        {modalVariedades.loading && <p className="panel-vacio">Cargando variedades…</p>}
+        {modalVariedades.error && (
+          <p className="inventario-modal-error">{modalVariedades.error}</p>
+        )}
+        {!modalVariedades.loading && !modalVariedades.error && (
+          <div className="table-container tabla-modal-inventario">
+            <table>
+              <thead>
+                <tr>
+                  <th>Lote</th>
+                  <th>Productor</th>
+                  <th>Cafetal</th>
+                  <th>Variedad</th>
+                  <th>Etapa</th>
+                  <th>Kg registrados</th>
+                  <th>Estado</th>
+                  <th>Actualización</th>
+                </tr>
+              </thead>
+              <tbody>
+                {modalVariedades.filas.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="tabla-vacia">
+                      No hay variedades registradas.
+                    </td>
+                  </tr>
+                ) : (
+                  modalVariedades.filas.map((fila, indice) => {
+                    const estado = ESTADO_STOCK[fila.estadoStock] ?? {
+                      clase: "agotado",
+                      texto: fila.estadoStock ?? "—",
+                    };
+                    return (
+                      <tr key={`${fila.idLote}-${fila.varianteCafe}-${indice}`}>
+                        <td>#{fila.idLote}</td>
+                        <td>{fila.productor || "—"}</td>
+                        <td>{fila.cafetal || "—"}</td>
+                        <td>
+                          {fila.varianteCafe ? (
+                            <span
+                              className="badge-variedad"
+                              title={`Café ${fila.nombreVariedad ?? nombreVariante(fila.varianteCafe)}`}
+                            >
+                              {codigoVariante(fila.varianteCafe)}
+                            </span>
+                          ) : "—"}
+                        </td>
+                        <td>
+                          <span className={`badge-etapa ${(fila.etapaActual ?? "").toLowerCase()}`}>
+                            {ETIQUETA_ETAPA[fila.etapaActual] ?? fila.etapaActual ?? "—"}
+                          </span>
+                        </td>
+                        <td>{formatoKg(fila.kilogramos)}</td>
+                        <td>
+                          <span className={`badge-estado ${estado.clase}`}>{estado.texto}</span>
+                        </td>
+                        <td>{formatoFecha(fila.fechaActualizacion)}</td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </ModalConsultaInventario>
     </div>
   );
 }

@@ -115,6 +115,52 @@ td:nth-child(4) { /* Apellido */
 }
 
 
+/* Variante de café resumida (ARA/ROB) y celdas que la acompañan */
+.celda-etapa,
+.celda-cafetal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+}
+
+.badge-variedad {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.badge-etapa {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge-etapa.cereza {
+  background: #fdecea;
+  color: #b23a48;
+}
+
+.badge-etapa.pergamino {
+  background: #fff8e1;
+  color: #d98c1f;
+}
+
+.badge-etapa.oro {
+  background: #e6f4ea;
+  color: #2e7d32;
+}
+
 .estado {
   padding: 4px 8px;
   border-radius: 6px;
@@ -177,6 +223,39 @@ td:nth-child(4) { /* Apellido */
 .table-container {
   scrollbar-width: thin;
   scrollbar-color: #a67c52 rgba(0, 0, 0, 0.05);
+}
+
+/* ===== SOLO TABLA DE RECEPCIONES ===== */
+/* Mas compacta que las demas tablas para que las 9 columnas entren sin
+   comprimir los nombres ni provocar desplazamiento horizontal. */
+.tabla-recepciones th,
+.tabla-recepciones td {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+/* Evita que "PESO INICIAL" se parta en dos lineas sin tocar
+   las reglas globales de th usadas por las demas tablas. */
+.tabla-recepciones .th-peso-inicial {
+  white-space: nowrap;
+}
+
+/* La columna de acciones de recepciones solo muestra un boton,
+   por lo que no necesita el min-width global de 240px. */
+.tabla-recepciones th:last-child,
+.tabla-recepciones td:last-child {
+  min-width: 130px;
+}
+
+/* Variante en columna propia: ocupa solo lo que necesita su contenido
+   y conserva la misma tipografia que el resto del encabezado. */
+.tabla-recepciones .th-variante,
+.tabla-recepciones .td-variante {
+  width: 1%;
+  padding-left: 8px;
+  padding-right: 8px;
+  text-align: center;
+  white-space: nowrap;
 }
 
 

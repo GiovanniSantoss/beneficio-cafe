@@ -1,6 +1,7 @@
 package com.beneficio.backend.service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -18,19 +19,28 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.beneficio.backend.dto.CafetalResumenDTO;
+import com.beneficio.backend.dto.CalidadLoteDTO;
+import com.beneficio.backend.dto.InventarioCalidadDetalleDTO;
+import com.beneficio.backend.dto.InventarioCalidadItemDTO;
+import com.beneficio.backend.dto.InventarioCalidadResumenDTO;
 import com.beneficio.backend.dto.InventarioDetalleDTO;
 import com.beneficio.backend.dto.InventarioItemDTO;
 import com.beneficio.backend.dto.InventarioResumenDTO;
+import com.beneficio.backend.dto.InventarioVariedadDetalleDTO;
+import com.beneficio.backend.dto.InventarioVariedadItemDTO;
+import com.beneficio.backend.dto.InventarioVariedadResumenDTO;
 import com.beneficio.backend.dto.ProcesoHistorialDTO;
 import com.beneficio.backend.dto.ProductorResumenDTO;
 import com.beneficio.backend.dto.RecepcionResumenDTO;
 import com.beneficio.backend.dto.VentaHistorialDTO;
 import com.beneficio.backend.model.Cafetal;
+import com.beneficio.backend.model.CalidadCafe;
 import com.beneficio.backend.model.Inventario;
 import com.beneficio.backend.model.Lote;
 import com.beneficio.backend.model.Procesos;
 import com.beneficio.backend.model.Productor;
 import com.beneficio.backend.model.Recepcion;
+import com.beneficio.backend.model.VarianteCafe;
 import com.beneficio.backend.model.Venta;
 import com.beneficio.backend.repository.InventarioRepository;
 import com.beneficio.backend.repository.LoteRepository;
@@ -52,17 +62,20 @@ public class InventarioService {
     private final LoteRepository loteRepository;
     private final ProcesosRepository procesosRepository;
     private final VentaRepository ventaRepository;
+    private final CalidadService calidadService;
 
     public InventarioService(
             InventarioRepository inventarioRepository,
             LoteRepository loteRepository,
             ProcesosRepository procesosRepository,
-            VentaRepository ventaRepository) {
+            VentaRepository ventaRepository,
+            CalidadService calidadService) {
 
         this.inventarioRepository = inventarioRepository;
         this.loteRepository = loteRepository;
         this.procesosRepository = procesosRepository;
         this.ventaRepository = ventaRepository;
+        this.calidadService = calidadService;
     }
 
     // =================================================================
@@ -73,6 +86,7 @@ public class InventarioService {
 
         List<Lote> lotes = loteRepository.findAllConDetalle();
         Map<Long, Inventario> inventarios = mapaInventarios();
+        Map<Long, CalidadLoteDTO> calidades = calidadService.resumenesPorLote();
 
         BigDecimal kgTotales = CERO;
         Map<String, BigDecimal> kgPorEtapa = new LinkedHashMap<>();
@@ -85,7 +99,9 @@ public class InventarioService {
         long lotesCancelados = 0;
         long lotesAgotados = 0;
         long lotesSinInventario = 0;
-        long lotesSinUbicacion = 0;
+
+        List<Lote> lotesParaCalidad = new ArrayList<>();
+        List<VariedadAcumulado> lotesParaVariedad = new ArrayList<>();
 
         for (Lote lote : lotes) {
 
@@ -123,8 +139,11 @@ public class InventarioService {
                 lotesAgotados++;
             }
 
-            if (sinUbicacion(inv)) {
-                lotesSinUbicacion++;
+            lotesParaCalidad.add(lote);
+
+            VarianteCafe variante = lote.getRecepcion() == null ? null : lote.getRecepcion().getVarianteCafe();
+            if (variante != null) {
+                lotesParaVariedad.add(new VariedadAcumulado(variante, stock));
             }
         }
 
@@ -137,20 +156,25 @@ public class InventarioService {
                 lotesCancelados,
                 lotesAgotados,
                 lotesSinInventario,
-                lotesSinUbicacion);
+                construirResumenCalidad(lotesParaCalidad, calidades),
+                construirResumenVariedades(lotesParaVariedad));
     }
 
     public List<InventarioItemDTO> listar(String etapa, String estado, String q, Boolean soloVendibles) {
 
         List<Lote> lotes = loteRepository.findAllConDetalle();
         Map<Long, Inventario> inventarios = mapaInventarios();
+        Map<Long, CalidadLoteDTO> calidades = calidadService.resumenesPorLote();
 
         String texto = normalizar(q);
         String etapaFiltro = etapa == null ? "" : etapa.trim().toUpperCase(Locale.ROOT);
         String estadoFiltro = estado == null ? "" : estado.trim().toUpperCase(Locale.ROOT);
 
         return lotes.stream()
-                .map(lote -> toItem(lote, inventarios.get(lote.getIdLote())))
+                .map(lote -> toItem(
+                        lote,
+                        inventarios.get(lote.getIdLote()),
+                        calidades.get(lote.getIdLote())))
                 .filter(item -> etapaFiltro.isEmpty()
                         || "TODAS".equals(etapaFiltro)
                         || etapaFiltro.equalsIgnoreCase(item.estadoCafe()))
@@ -168,7 +192,7 @@ public class InventarioService {
                         HttpStatus.NOT_FOUND, "Lote no encontrado"));
 
         Inventario inv = inventarioRepository.findByLoteIdLote(idLote).orElse(null);
-        InventarioItemDTO item = toItem(lote, inv);
+        InventarioItemDTO item = toItem(lote, inv, calidadService.resumenDe(lote));
 
         List<ProcesoHistorialDTO> procesos = procesosRepository.findByLote_IdLote(idLote).stream()
                 .sorted(Comparator.comparing(Procesos::getFecha,
@@ -176,10 +200,10 @@ public class InventarioService {
                 .map(this::toProceso)
                 .collect(Collectors.toList());
 
-        List<VentaHistorialDTO> ventas = ventaRepository.findByLoteIdLote(idLote).stream()
+        List<VentaHistorialDTO> ventas = ventaRepository.findByLoteEnDetalle(idLote).stream()
                 .sorted(Comparator.comparing(Venta::getFechaVenta,
                         Comparator.nullsLast(Comparator.naturalOrder())))
-                .map(this::toVenta)
+                .map(venta -> toVenta(venta, idLote))
                 .collect(Collectors.toList());
 
         return new InventarioDetalleDTO(
@@ -192,19 +216,106 @@ public class InventarioService {
                 alertas(lote, inv));
     }
 
+    public List<InventarioCalidadDetalleDTO> detalleCalidad() {
+
+        Map<Long, Inventario> inventarios = mapaInventarios();
+        Map<Long, CalidadLoteDTO> calidades = calidadService.resumenesPorLote();
+        List<InventarioCalidadDetalleDTO> filas = new ArrayList<>();
+
+        for (Lote lote : loteRepository.findAllConDetalle()) {
+
+            if (esCancelado(lote)) {
+                continue;
+            }
+
+            Inventario inv = inventarios.get(lote.getIdLote());
+            if (inv == null || !Boolean.TRUE.equals(inv.getActivo())) {
+                continue;
+            }
+
+            CalidadLoteDTO calidad = calidades.get(lote.getIdLote());
+            if (calidad == null || calidad.etapas() == null) {
+                continue;
+            }
+
+            for (var etapa : calidad.etapas()) {
+                if (etapa.calificacion() == null) {
+                    continue;
+                }
+
+                filas.add(new InventarioCalidadDetalleDTO(
+                        lote.getIdLote(),
+                        nombreProductor(lote),
+                        nombreCafetal(lote),
+                        nombreVarianteEnum(varianteDe(lote)),
+                        lote.getEstadoCafe(),
+                        etapa.etapa(),
+                        etapa.calificacion().name(),
+                        etapa.fechaHora(),
+                        stockDe(inv)));
+            }
+        }
+
+        filas.sort(Comparator
+                .comparing(InventarioCalidadDetalleDTO::idLote)
+                .thenComparing(this::ordenEtapa)
+                .thenComparing(InventarioCalidadDetalleDTO::fechaEvaluacion,
+                        Comparator.nullsLast(Comparator.reverseOrder())));
+
+        return filas;
+    }
+
+    public List<InventarioVariedadDetalleDTO> detalleVariedades() {
+
+        Map<Long, Inventario> inventarios = mapaInventarios();
+        List<InventarioVariedadDetalleDTO> filas = new ArrayList<>();
+
+        for (Lote lote : loteRepository.findAllConDetalle()) {
+
+            if (esCancelado(lote)) {
+                continue;
+            }
+
+            Inventario inv = inventarios.get(lote.getIdLote());
+            if (inv == null || !Boolean.TRUE.equals(inv.getActivo())) {
+                continue;
+            }
+
+            VarianteCafe variante = varianteDe(lote);
+            if (variante == null) {
+                continue;
+            }
+
+            filas.add(new InventarioVariedadDetalleDTO(
+                    lote.getIdLote(),
+                    nombreProductor(lote),
+                    nombreCafetal(lote),
+                    variante.name(),
+                    nombreVariante(variante),
+                    lote.getEstadoCafe(),
+                    stockDe(inv),
+                    calcularEstado(lote, inv),
+                    inv.getFechaActualizacion()));
+        }
+
+        filas.sort(Comparator
+                .comparing(InventarioVariedadDetalleDTO::idLote));
+
+        return filas;
+    }
+
     // =================================================================
     // MUTACIONES (uso interno, no expuestas como CRUD)
     // =================================================================
 
     @Transactional
-    public Inventario crearParaLote(Lote lote, BigDecimal stock, String ubicacion) {
+    public Inventario crearParaLote(Lote lote, BigDecimal stock) {
 
         Inventario inv = inventarioRepository.findByLoteIdLote(lote.getIdLote())
                 .orElseGet(Inventario::new);
 
         inv.setLote(lote);
         inv.setStockActual(stock == null ? CERO : stock);
-        inv.setUbicacion(ubicacion);
         inv.setActivo(true);
         inv.setFechaActualizacion(LocalDateTime.now());
 
@@ -223,6 +334,17 @@ public class InventarioService {
         inv.setFechaActualizacion(LocalDateTime.now());
 
         inventarioRepository.save(inv);
+    }
+
+    @Transactional(readOnly = true)
+    public BigDecimal stockDeLote(Long idLote) {
+
+        Inventario inv = inventarioRepository.findByLoteIdLote(idLote)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "El lote #" + idLote + " no tiene inventario registrado"));
+
+        return stockDe(inv);
     }
 
     @Transactional
@@ -266,6 +388,217 @@ public class InventarioService {
     // APOYO
     // =================================================================
 
+    private InventarioCalidadResumenDTO construirResumenCalidad(
+            List<Lote> lotes,
+            Map<Long, CalidadLoteDTO> calidades) {
+
+        long buenas = 0;
+        long regulares = 0;
+
+        for (Lote lote : lotes) {
+            CalidadLoteDTO calidad = calidades.get(lote.getIdLote());
+            if (calidad == null || !CalidadService.COMPLETA.equals(calidad.estadoCalidad())) {
+                continue;
+            }
+
+            if (calidad.calidadFinal() == CalidadCafe.BUENA) {
+                buenas++;
+            } else if (calidad.calidadFinal() == CalidadCafe.REGULAR) {
+                regulares++;
+            }
+        }
+
+        long total = buenas + regulares;
+        List<Long> conteos = List.of(buenas, regulares);
+        List<BigDecimal> porcentajes = porcentajesEnteros(conteos, total);
+
+        List<InventarioCalidadItemDTO> items = List.of(
+                new InventarioCalidadItemDTO("BUENA", buenas, porcentajes.get(0)),
+                new InventarioCalidadItemDTO("REGULAR", regulares, porcentajes.get(1)));
+
+        return new InventarioCalidadResumenDTO(
+                "Porcentaje sobre lotes con calidad final evaluada",
+                total,
+                items);
+    }
+
+    private InventarioVariedadResumenDTO construirResumenVariedades(List<VariedadAcumulado> acumulados) {
+
+        Map<VarianteCafe, VariedadResumenBuilder> porVariedad = new LinkedHashMap<>();
+        for (VarianteCafe variante : VarianteCafe.values()) {
+            porVariedad.put(variante, new VariedadResumenBuilder(variante));
+        }
+
+        BigDecimal totalKg = CERO;
+        long totalLotes = 0;
+
+        for (VariedadAcumulado acumulado : acumulados) {
+            VariedadResumenBuilder builder = porVariedad.get(acumulado.variante());
+            if (builder == null) {
+                continue;
+            }
+            builder.numeroLotes++;
+            builder.kilogramos = builder.kilogramos.add(stockSeguro(acumulado.stock()));
+            totalLotes++;
+            totalKg = totalKg.add(stockSeguro(acumulado.stock()));
+        }
+
+        List<VariedadResumenBuilder> builders = new ArrayList<>(porVariedad.values());
+        List<Long> pesos = builders.stream()
+                .map(b -> b.kilogramos.multiply(BigDecimal.valueOf(100)).longValue())
+                .collect(Collectors.toList());
+        long totalPeso = pesos.stream().mapToLong(Long::longValue).sum();
+        List<BigDecimal> porcentajes = porcentajesEnteros(pesos, totalPeso);
+
+        List<InventarioVariedadItemDTO> items = new ArrayList<>();
+        for (int i = 0; i < builders.size(); i++) {
+            VariedadResumenBuilder b = builders.get(i);
+            items.add(new InventarioVariedadItemDTO(
+                    b.variante.name(),
+                    nombreVariante(b.variante),
+                    b.numeroLotes,
+                    b.kilogramos,
+                    porcentajes.get(i)));
+        }
+
+        return new InventarioVariedadResumenDTO(
+                "Porcentaje sobre kg registrados en inventario de lotes con variedad asociada",
+                totalLotes,
+                totalKg,
+                items);
+    }
+
+    private List<VariedadAcumulado> acumuladosVariedadActuales() {
+        Map<Long, Inventario> inventarios = mapaInventarios();
+        List<VariedadAcumulado> acumulados = new ArrayList<>();
+
+        for (Lote lote : loteRepository.findAllConDetalle()) {
+            if (esCancelado(lote)) {
+                continue;
+            }
+
+            Inventario inv = inventarios.get(lote.getIdLote());
+            if (inv == null || !Boolean.TRUE.equals(inv.getActivo())) {
+                continue;
+            }
+
+            VarianteCafe variante = lote.getRecepcion() == null ? null : lote.getRecepcion().getVarianteCafe();
+            if (variante != null) {
+                acumulados.add(new VariedadAcumulado(variante, stockDe(inv)));
+            }
+        }
+
+        return acumulados;
+    }
+
+    private List<BigDecimal> porcentajesEnteros(List<Long> valores, long total) {
+        if (total <= 0) {
+            return valores.stream().map(v -> BigDecimal.ZERO).collect(Collectors.toList());
+        }
+
+        List<BigDecimal> exactos = new ArrayList<>();
+        List<Integer> pisos = new ArrayList<>();
+        List<BigDecimal> residuos = new ArrayList<>();
+        int sumaPisos = 0;
+
+        for (Long valor : valores) {
+            BigDecimal exacto = BigDecimal.valueOf(valor)
+                    .multiply(BigDecimal.valueOf(100))
+                    .divide(BigDecimal.valueOf(total), 6, RoundingMode.HALF_UP);
+            exactos.add(exacto);
+            int piso = exacto.setScale(0, RoundingMode.DOWN).intValue();
+            pisos.add(piso);
+            residuos.add(exacto.subtract(BigDecimal.valueOf(piso)));
+            sumaPisos += piso;
+        }
+
+        int restante = 100 - sumaPisos;
+        List<Integer> indices = new ArrayList<>();
+        for (int i = 0; i < valores.size(); i++) {
+            indices.add(i);
+        }
+        indices.sort((a, b) -> {
+            int cmp = residuos.get(b).compareTo(residuos.get(a));
+            if (cmp != 0) return cmp;
+            return Long.compare(valores.get(b), valores.get(a));
+        });
+
+        for (int i = 0; i < restante && i < indices.size(); i++) {
+            int idx = indices.get(i);
+            pisos.set(idx, pisos.get(idx) + 1);
+        }
+
+        return pisos.stream().map(BigDecimal::valueOf).collect(Collectors.toList());
+    }
+
+    private String nombreVariante(VarianteCafe variante) {
+        if (variante == null) return null;
+        return switch (variante) {
+            case ARABICA -> "Arábica";
+            case ROBUSTA -> "Robusta";
+        };
+    }
+
+    private String nombreVarianteEnum(VarianteCafe variante) {
+        return variante == null ? null : variante.name();
+    }
+
+    private VarianteCafe varianteDe(Lote lote) {
+        return lote.getRecepcion() == null ? null : lote.getRecepcion().getVarianteCafe();
+    }
+
+    private String nombreProductor(Lote lote) {
+        if (lote.getRecepcion() == null || lote.getRecepcion().getProductor() == null) {
+            return null;
+        }
+        var productor = lote.getRecepcion().getProductor();
+        String nombre = ((productor.getNombre() == null ? "" : productor.getNombre()) + " "
+                + (productor.getApellido() == null ? "" : productor.getApellido())).trim();
+        return nombre.isEmpty() ? null : nombre;
+    }
+
+    private String nombreCafetal(Lote lote) {
+        if (lote.getRecepcion() == null || lote.getRecepcion().getCafetal() == null) {
+            return null;
+        }
+        var cafetal = lote.getRecepcion().getCafetal();
+        String parcela = cafetal.getNumParcela() == null ? "" : cafetal.getNumParcela().trim();
+        String ubicacion = cafetal.getUbicacion() == null ? "" : cafetal.getUbicacion().trim();
+        if (!parcela.isEmpty() && !ubicacion.isEmpty()) {
+            return parcela + " - " + ubicacion;
+        }
+        if (!parcela.isEmpty()) return parcela;
+        if (!ubicacion.isEmpty()) return ubicacion;
+        return cafetal.getIdCafetal() == null ? null : "Cafetal " + cafetal.getIdCafetal();
+    }
+
+    private int ordenEtapa(InventarioCalidadDetalleDTO dto) {
+        if (dto.etapaEvaluada() == null) return 99;
+        return switch (dto.etapaEvaluada().toUpperCase(Locale.ROOT)) {
+            case "CEREZA" -> 1;
+            case "PERGAMINO" -> 2;
+            case "ORO" -> 3;
+            default -> 99;
+        };
+    }
+
+    private BigDecimal stockSeguro(BigDecimal stock) {
+        return stock == null ? CERO : stock;
+    }
+
+    private record VariedadAcumulado(VarianteCafe variante, BigDecimal stock) {
+    }
+
+    private static class VariedadResumenBuilder {
+        private final VarianteCafe variante;
+        private long numeroLotes;
+        private BigDecimal kilogramos = CERO;
+
+        private VariedadResumenBuilder(VarianteCafe variante) {
+            this.variante = variante;
+        }
+    }
+
     private Map<Long, Inventario> mapaInventarios() {
         return inventarioRepository.findAllConDetalle().stream()
                 .collect(Collectors.toMap(
@@ -274,7 +607,10 @@ public class InventarioService {
                         (a, b) -> a));
     }
 
-    private InventarioItemDTO toItem(Lote lote, Inventario inv) {
+    private InventarioItemDTO toItem(
+            Lote lote,
+            Inventario inv,
+            CalidadLoteDTO calidad) {
 
         Recepcion recepcion = lote.getRecepcion();
         Productor productor = recepcion == null ? null : recepcion.getProductor();
@@ -287,7 +623,6 @@ public class InventarioService {
                 lote.getIdLote(),
                 lote.getEstadoCafe(),
                 inv == null ? CERO : stockDe(inv),
-                inv == null ? null : inv.getUbicacion(),
                 inv == null ? null : inv.getFechaActualizacion(),
                 inv != null && Boolean.TRUE.equals(inv.getActivo()),
                 estadoStock,
@@ -298,7 +633,9 @@ public class InventarioService {
                         cafetal.getIdCafetal(), cafetal.getNumParcela(), cafetal.getUbicacion()),
                 recepcion == null ? null : new RecepcionResumenDTO(
                         recepcion.getIdRecepcion(), recepcion.getFechaHora(),
-                        recepcion.getPesoInicial(), recepcion.getEstado()));
+                        recepcion.getPesoInicial(), recepcion.getEstado(),
+                        recepcion.getVarianteCafe()),
+                calidad);
     }
 
     private String calcularEstado(Lote lote, Inventario inv) {
@@ -356,8 +693,11 @@ public class InventarioService {
                     .append(item.cafetal().ubicacion()).append(' ');
         }
 
-        sb.append(item.ubicacion()).append(' ');
         sb.append(item.estadoCafe()).append(' ');
+
+        if (item.recepcion() != null && item.recepcion().varianteCafe() != null) {
+            sb.append(item.recepcion().varianteCafe()).append(' ');
+        }
 
         return normalizar(sb.toString()).contains(texto);
     }
@@ -373,10 +713,6 @@ public class InventarioService {
         if (inv == null) {
             alertas.add("El lote no tiene fila de inventario.");
             return alertas;
-        }
-
-        if (sinUbicacion(inv)) {
-            alertas.add("Sin ubicación principal registrada.");
         }
 
         if (stockDe(inv).compareTo(CERO) == 0) {
@@ -410,22 +746,28 @@ public class InventarioService {
                 proceso.getTipoProceso(),
                 proceso.getPesoResultante(),
                 proceso.getFecha(),
-                empleado,
-                proceso.getObservaciones());
+                empleado);
     }
 
-    private VentaHistorialDTO toVenta(Venta venta) {
+    private VentaHistorialDTO toVenta(Venta venta, Long idLote) {
 
         String comprador = venta.getComprador() == null
                 ? null
                 : venta.getComprador().getNombreEmpresa();
 
+        BigDecimal cantidad = venta.getDetalles().stream()
+                .filter(detalle -> detalle.getLote() != null
+                        && idLote.equals(detalle.getLote().getIdLote()))
+                .map(detalle -> detalle.getCantidadKg())
+                .findFirst()
+                .orElse(venta.getCantidadVendida());
+
         return new VentaHistorialDTO(
                 venta.getIdVenta(),
                 venta.getFechaVenta(),
                 comprador,
-                venta.getCantidadVendida(),
-                venta.getPrecioVenta());
+                cantidad,
+                venta.getPrecioKg());
     }
 
     private boolean esCancelado(Lote lote) {
@@ -436,10 +778,6 @@ public class InventarioService {
 
         return lote.getRecepcion() != null
                 && "CANCELADA".equalsIgnoreCase(lote.getRecepcion().getEstado());
-    }
-
-    private boolean sinUbicacion(Inventario inv) {
-        return inv.getUbicacion() == null || inv.getUbicacion().isBlank();
     }
 
     private BigDecimal stockDe(Inventario inv) {

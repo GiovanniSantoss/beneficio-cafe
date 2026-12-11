@@ -5,7 +5,10 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 @Entity
 @Table(name = "comprador")
@@ -16,16 +19,21 @@ public class Comprador {
     @Column(name = "id_comprador")
     private Long idComprador;
 
-    @Column(name = "nombre_empresa", nullable = false)
+    @NotBlank(message = "El nombre de la empresa es obligatorio")
+    @Size(max = 150, message = "El nombre de la empresa no puede exceder 150 caracteres")
+    @Column(name = "nombre_empresa", nullable = false, length = 150)
     private String nombreEmpresa;
 
-    @Column(name = "direccion")
+    @Size(max = 200, message = "La dirección no puede exceder 200 caracteres")
+    @Column(name = "direccion", length = 200)
     private String direccion;
 
-    @Column(name = "telefono")
+    @Size(max = 20, message = "El teléfono no puede exceder 20 caracteres")
+    @Column(name = "telefono", length = 20)
     private String telefono;
 
-    @Column(name = "contacto")
+    @Size(max = 100, message = "El contacto no puede exceder 100 caracteres")
+    @Column(name = "contacto", length = 100)
     private String contacto;
 
     @Column(name = "activo")
@@ -79,5 +87,12 @@ public class Comprador {
 
     public void setActivo(Boolean activo) {
         this.activo = activo;
+    }
+
+    @PrePersist
+    public void prePersist() {
+        if (this.activo == null) {
+            this.activo = true;
+        }
     }
 }

@@ -1,3 +1,12 @@
+import CalidadBadge from "./CalidadBadge";
+import PanelCalidadLote from "./PanelCalidadLote";
+import { descripcionCafetal } from "../utils/cafetal";
+import {
+  codigoVariante,
+  etiquetaVariante,
+  nombreVariante,
+} from "../utils/varianteCafe";
+
 const formatoKg = (valor) =>
   Number(valor ?? 0).toLocaleString("es-MX", {
     minimumFractionDigits: 0,
@@ -35,13 +44,15 @@ export default function DetalleInventario({ detalle, onCerrar }) {
           <h2>Detalle de inventario — Lote {detalle.idLote}</h2>
           <button
             type="button"
-            className="btn-cerrar-detalle"
+            className="btn-cerrar-detalle detalle-inventario-cerrar"
             onClick={onCerrar}
+            aria-label="Cerrar"
           >
-            Cerrar
+            ×
           </button>
         </div>
 
+        <div className="detalle-inventario-cuerpo">
         {loading && <p className="panel-vacio">Cargando detalle…</p>}
 
         {error && <p className="panel-vacio">{error}</p>}
@@ -65,17 +76,27 @@ export default function DetalleInventario({ detalle, onCerrar }) {
               </span>
 
               <span className="badge-neutral">{data.estadoLote}</span>
+
+              {data.inventario.recepcion?.varianteCafe && (
+                <span
+                  className="badge-variedad"
+                  title={`Café ${nombreVariante(data.inventario.recepcion.varianteCafe)}`}
+                  aria-label={`Café ${nombreVariante(data.inventario.recepcion.varianteCafe)}`}
+                >
+                  {codigoVariante(data.inventario.recepcion.varianteCafe)}
+                </span>
+              )}
+
+              <CalidadBadge
+                valor={data.inventario.calidad?.calidadFinal}
+                estado={data.inventario.calidad?.estadoCalidad}
+              />
             </div>
 
             <div className="detalle-grid">
               <div>
                 <b>Kg actuales</b>
                 {formatoKg(data.inventario.stockActual)} kg
-              </div>
-
-              <div>
-                <b>Ubicación</b>
-                {data.inventario.ubicacion || "Sin ubicación"}
               </div>
 
               <div>
@@ -89,6 +110,10 @@ export default function DetalleInventario({ detalle, onCerrar }) {
               </div>
             </div>
 
+            <h3 className="detalle-subtitulo">Calidad del café</h3>
+
+            <PanelCalidadLote calidad={data.inventario.calidad} />
+
             <h3 className="detalle-subtitulo">Origen</h3>
 
             <div className="detalle-grid">
@@ -99,6 +124,11 @@ export default function DetalleInventario({ detalle, onCerrar }) {
                       data.inventario.recepcion.fechaHora,
                     )}`
                   : "—"}
+              </div>
+
+              <div>
+                <b>Variedad</b>
+                {etiquetaVariante(data.inventario.recepcion?.varianteCafe)}
               </div>
 
               <div>
@@ -119,9 +149,7 @@ export default function DetalleInventario({ detalle, onCerrar }) {
 
               <div>
                 <b>Cafetal</b>
-                {data.inventario.cafetal
-                  ? `Parcela ${data.inventario.cafetal.numParcela} · ${data.inventario.cafetal.ubicacion}`
-                  : "—"}
+                {descripcionCafetal(data.inventario.cafetal)}
               </div>
             </div>
 
@@ -184,6 +212,7 @@ export default function DetalleInventario({ detalle, onCerrar }) {
             )}
           </>
         )}
+        </div>
       </div>
     </div>
   );

@@ -38,9 +38,6 @@ public class Procesos {
     @JoinColumn(name = "id_empleado", nullable = true)
     private Empleado empleado;
 
-    @Column(name = "observaciones")
-    private String observaciones;
-
     @Column(name = "activo")
     private Boolean activo = true;
 
@@ -92,14 +89,6 @@ public class Procesos {
 
     public void setEmpleado(Empleado empleado) {
         this.empleado = empleado;
-    }
-
-    public String getObservaciones() {
-        return observaciones;
-    }
-
-    public void setObservaciones(String observaciones) {
-        this.observaciones = observaciones;
     }
 
     public Boolean getActivo() {

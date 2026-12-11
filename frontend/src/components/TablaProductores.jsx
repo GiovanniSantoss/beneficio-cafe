@@ -88,7 +88,7 @@ export default function TablaProductores({
                             <b>Localidad:</b> {p.localidad}
                           </div>
                           <div>
-                            <b>Estado:</b> {p.estado}
+                            <b>Entidad federativa:</b> {p.estado}
                           </div>
                           <div>
                             <b>Tipo Socio:</b> {p.tipoSocio}

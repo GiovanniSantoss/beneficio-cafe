@@ -21,7 +21,10 @@ export default function DashboardLayout({
 
       <div className="main">
 
-        <Header usuario={usuario} onLogout={onLogout} />
+        <Header
+          usuario={usuario}
+          onLogout={onLogout}
+        />
 
         <main className="content">
           {children}

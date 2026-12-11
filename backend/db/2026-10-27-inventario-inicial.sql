@@ -16,8 +16,8 @@ SET estado = 'CANCELADO',
     activo = false
 WHERE id_lote = 77;
 
-INSERT INTO inventario (id_lote, stock_actual, ubicacion, activo, fecha_actualizacion)
-VALUES (77, 0, NULL, false, CURRENT_TIMESTAMP)
+INSERT INTO inventario (id_lote, stock_actual, activo, fecha_actualizacion)
+VALUES (77, 0, false, CURRENT_TIMESTAMP)
 ON CONFLICT (id_lote) DO UPDATE
 SET stock_actual = 0,
     activo = false,
@@ -25,8 +25,8 @@ SET stock_actual = 0,
 
 -- 2. Backfill: una fila de inventario por cada lote activo
 --    cuya recepcion no este cancelada. Stock = peso actual del lote.
-INSERT INTO inventario (id_lote, stock_actual, ubicacion, activo, fecha_actualizacion)
-SELECT l.id_lote, l.peso_actual, 'Almacén principal', true, CURRENT_TIMESTAMP
+INSERT INTO inventario (id_lote, stock_actual, activo, fecha_actualizacion)
+SELECT l.id_lote, l.peso_actual, true, CURRENT_TIMESTAMP
 FROM lote l
 JOIN recepcion r ON r.id_recepcion = l.id_recepcion
 WHERE r.estado <> 'CANCELADA'
@@ -50,7 +50,7 @@ COMMIT;
 -- Verificacion posterior
 -- =====================================================================
 -- SELECT l.id_lote, l.estado_cafe, l.estado, l.activo, l.peso_actual,
---        i.stock_actual, i.ubicacion, i.activo AS inventario_activo
+--        i.stock_actual, i.activo AS inventario_activo
 -- FROM lote l
 -- LEFT JOIN inventario i ON i.id_lote = l.id_lote
 -- ORDER BY l.id_lote;

@@ -32,7 +32,8 @@ export default function Sidebar({ setVista, vista, usuario }) {
       { id: "productores", nombre: "Productores" },
       { id: "cafetales", nombre: "Cafetales" },
       { id: "recepciones", nombre: "Recepción" },
-      { id: "procesos", nombre: "Procesos" }
+      { id: "procesos", nombre: "Procesos" },
+      { id: "ventas", nombre: "Ventas" }
     );
   }
 

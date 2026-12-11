@@ -8,12 +8,12 @@ public record InventarioItemDTO(
         Long idLote,
         String estadoCafe,
         BigDecimal stockActual,
-        String ubicacion,
         LocalDateTime fechaActualizacion,
         Boolean activo,
         String estadoStock,
         boolean vendible,
         ProductorResumenDTO productor,
         CafetalResumenDTO cafetal,
-        RecepcionResumenDTO recepcion) {
+        RecepcionResumenDTO recepcion,
+        CalidadLoteDTO calidad) {
 }

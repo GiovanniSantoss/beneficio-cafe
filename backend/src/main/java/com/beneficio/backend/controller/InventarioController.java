@@ -9,9 +9,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.beneficio.backend.dto.InventarioCalidadDetalleDTO;
 import com.beneficio.backend.dto.InventarioDetalleDTO;
 import com.beneficio.backend.dto.InventarioItemDTO;
 import com.beneficio.backend.dto.InventarioResumenDTO;
+import com.beneficio.backend.dto.InventarioVariedadDetalleDTO;
 import com.beneficio.backend.service.InventarioService;
 
 @RestController
@@ -43,5 +45,15 @@ public class InventarioController {
     @GetMapping("/lote/{idLote}")
     public InventarioDetalleDTO detalle(@PathVariable Long idLote) {
         return inventarioService.detalle(idLote);
+    }
+
+    @GetMapping("/calidad/detalle")
+    public List<InventarioCalidadDetalleDTO> detalleCalidad() {
+        return inventarioService.detalleCalidad();
+    }
+
+    @GetMapping("/variedades/detalle")
+    public List<InventarioVariedadDetalleDTO> detalleVariedades() {
+        return inventarioService.detalleVariedades();
     }
 }

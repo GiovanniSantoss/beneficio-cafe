@@ -1,12 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
+import { sileo } from "sileo";
 import TablaProcesos from "../components/TablaProcesos";
 import FiltroEstado from "../components/FiltroEstado";
 import BuscadorProductores from "../components/BuscadorProductores";
+import SelectorCalidad from "../components/SelectorCalidad";
+import { ETIQUETAS_ETAPA } from "../utils/calidad";
 import { normalizar } from "../utils/texto";
-//import ModalProcesar from "../components/TablaProcesos";
+
+import { apiFetch } from "../api/client";
+
+const API = "http://localhost:8080";
+
+const etapaResultante = (etapaActual) => {
+  if (etapaActual === "CEREZA") return "PERGAMINO";
+  if (etapaActual === "PERGAMINO") return "ORO";
+  return null;
+};
 
 export default function Procesos() {
   const [lotes, setLotes] = useState([]);
+  const [calidades, setCalidades] = useState([]);
   const [loteSeleccionado, setLoteSeleccionado] = useState(null);
   const [filtroEstado, setFiltroEstado] = useState("PENDIENTE");
   const [filtroEtapa, setFiltroEtapa] = useState("TODAS");
@@ -15,74 +28,99 @@ export default function Procesos() {
   // Productor elegido desde las sugerencias: filtra exacto por id
   const [productorFiltro, setProductorFiltro] = useState(null);
 
+  const [pesoResultante, setPesoResultante] = useState("");
+  const [calidad, setCalidad] = useState("BUENA");
 
-const [pesoResultante, setPesoResultante] = useState("");
-const [observaciones, setObservaciones] = useState("");
-
-const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
 
   const cargarLotes = async () => {
-  try {
-    const r = await fetch("http://localhost:8080/lotes");
-    const data = await r.json();
+    try {
+      const [l, q] = await Promise.all([
+        apiFetch(`${API}/lotes`).then((r) => r.json()),
+        apiFetch(`${API}/calidad/lotes`).then((r) => r.json()),
+      ]);
 
-    setLotes(data);
-  } finally {
-    setLoading(false);
-  }
-};
+      setLotes(l);
+      setCalidades(q);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-useEffect(() => {
+  useEffect(() => {
     cargarLotes();
   }, []);
 
-  const guardarProceso = async () => {
-  try {
-    const body = {
-      lote: {
-        idLote: loteSeleccionado.idLote,
-      },
-      empleado: {
-        idEmpleado: 1,
-      },
-      tipoProceso:
-        loteSeleccionado.estadoCafe === "CEREZA"
-          ? "DESPULPADO"
-          : "SECADO",
-      pesoResultante: Number(pesoResultante),
-      observaciones: observaciones,
-    };
+  const calidadesPorLote = useMemo(() => {
+    const mapa = new Map();
+    calidades.forEach((c) => mapa.set(c.idLote, c));
+    return mapa;
+  }, [calidades]);
 
-    const response = await fetch(
-      "http://localhost:8080/procesos",
-      {
+  const guardarProceso = async () => {
+    try {
+      if (!calidad) {
+        sileo.warning({
+          title: "Calidad requerida",
+          description: "Selecciona la calidad de la etapa resultante.",
+          position: "top-center",
+        });
+        return;
+      }
+
+      const body = {
+        lote: {
+          idLote: loteSeleccionado.idLote,
+        },
+        empleado: {
+          idEmpleado: 1,
+        },
+        tipoProceso:
+          loteSeleccionado.estadoCafe === "CEREZA"
+            ? "DESPULPADO"
+            : "SECADO",
+        pesoResultante: Number(pesoResultante),
+        calidad,
+      };
+
+      const response = await apiFetch(`${API}/procesos`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(body),
+      });
+
+      if (!response.ok) {
+        const error = await response.text();
+        sileo.error({
+          title: "No se pudo registrar el proceso",
+          description: error || "El servidor no devolvió detalles.",
+          position: "top-center",
+        });
+        return;
       }
-    );
 
-    if (!response.ok) {
-      const error = await response.text();
-      alert(error);
-      return;
+      sileo.success({
+        title: "Proceso registrado",
+        description: `Lote #${loteSeleccionado.idLote} actualizado correctamente.`,
+        position: "top-center",
+      });
+
+      setLoteSeleccionado(null);
+      setPesoResultante("");
+      setCalidad("BUENA");
+
+      await cargarLotes();
+    } catch (error) {
+      console.error(error);
+      sileo.error({
+        title: "Error al registrar el proceso",
+        description: error?.message || "Intenta de nuevo.",
+        position: "top-center",
+      });
     }
-
-    alert("Proceso registrado correctamente");
-
-    setLoteSeleccionado(null);
-    setPesoResultante("");
-    setObservaciones("");
-
-    await cargarLotes();
-
-  } catch (error) {
-    console.error(error);
-    alert("Error al registrar el proceso");
-  }
-};
+  };
 
   // Productores únicos que aparecen en los lotes cargados (sin fetch extra)
   const productores = useMemo(() => {
@@ -124,6 +162,10 @@ useEffect(() => {
       const local = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       return local === fecha;
     });
+
+  const etapaDestino = loteSeleccionado
+    ? etapaResultante(loteSeleccionado.estadoCafe)
+    : null;
 
   return (
     <div>
@@ -184,77 +226,75 @@ useEffect(() => {
       ) : (
         <TablaProcesos
           lotes={lotesFiltrados}
-          onProcesar={setLoteSeleccionado}
+          calidadesPorLote={calidadesPorLote}
+          onActualizar={cargarLotes}
+          onProcesar={(lote) => {
+            setCalidad("BUENA");
+            setPesoResultante("");
+            setLoteSeleccionado(lote);
+          }}
         />
       )}
 
       {loteSeleccionado && (
-  <div className="modal-overlay">
-    <div className="modal">
+        <div className="modal-overlay">
+          <div className="modal">
+            <h2>Procesar Lote</h2>
 
-      <h2>Procesar Lote</h2>
+            <form
+              className="form-recepcion"
+              onSubmit={(e) => {
+                e.preventDefault();
+                guardarProceso();
+              }}
+            >
+              <input
+                type="text"
+                value={loteSeleccionado.idLote}
+                disabled
+              />
 
-      <form
-        className="form-recepcion"
-        onSubmit={(e) => {
-          e.preventDefault();
-          guardarProceso();
-        }}
-      >
+              <input
+                type="text"
+                value={loteSeleccionado.estadoCafe}
+                disabled
+              />
 
-        <input
-          type="text"
-          value={loteSeleccionado.idLote}
-          disabled
-        />
+              <input
+                type="number"
+                placeholder="Peso resultante"
+                value={pesoResultante}
+                onChange={(e) =>
+                  setPesoResultante(e.target.value)
+                }
+              />
 
-        <input
-          type="text"
-          value={loteSeleccionado.estadoCafe}
-          disabled
-        />
+              <SelectorCalidad
+                label={`Calidad de la etapa ${ETIQUETAS_ETAPA[etapaDestino] ?? ""}`}
+                value={calidad}
+                onChange={setCalidad}
+              />
 
-        <input
-          type="number"
-          placeholder="Peso resultante"
-          value={pesoResultante}
-          onChange={(e) =>
-            setPesoResultante(e.target.value)
-          }
-        />
+              <div className="form-actions">
+                <button
+                  type="submit"
+                  className="btn-primary"
+                >
+                  Guardar
+                </button>
 
-        <textarea
-          placeholder="Observaciones"
-          value={observaciones}
-          onChange={(e) =>
-            setObservaciones(e.target.value)
-          }
-        />
-
-        <div className="form-actions">
-          <button
-            type="submit"
-            className="btn-primary"
-          >
-            Guardar
-          </button>
-
-          <button
-            type="button"
-            className="btn-cancel"
-            onClick={() => setLoteSeleccionado(null)}
-          >
-            Cancelar
-          </button>
+                <button
+                  type="button"
+                  className="btn-cancel"
+                  onClick={() => setLoteSeleccionado(null)}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
-
-      </form>
-
-    </div>
-  </div>
-)}
-
-      
+      )}
     </div>
   );
 }

@@ -3,16 +3,21 @@ import { sileo } from "sileo";
 import TablaCafetales from "../components/TablaCafetales";
 import MapaCafetal from "../components/MapaCafetal";
 import ProductorComboBox from "../components/ProductorComboBox";
+import BuscadorProductores from "../components/BuscadorProductores";
 import {
   esAutoGenerado,
   limpiarMarcaAuto,
   marcarComoAutoGenerado,
   obtenerUbicacion,
 } from "../utils/geocodificacion";
+import { apiFetch } from "../api/client";
+import { normalizar } from "../utils/texto";
 import "../styles/Cafetales.css";
 function Cafetales() {
   const [cafetales, setCafetales] = useState([]);
   const [busqueda, setBusqueda] = useState("");
+  // Productor elegido desde las sugerencias: filtra exacto por id
+  const [productorFiltro, setProductorFiltro] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [editarId, setEditarId] = useState(null);
@@ -51,7 +56,7 @@ function Cafetales() {
 
   const cargarCafetales = async () => {
     try {
-      const res = await fetch("http://localhost:8080/cafetales");
+      const res = await apiFetch("http://localhost:8080/cafetales");
 
       const data = await res.json();
 
@@ -106,6 +111,8 @@ function Cafetales() {
     });
   };
 
+  const q = normalizar(busqueda).trim();
+
   const cafetalesFiltrados =
     cafetales
       ?.filter((c) => {
@@ -113,12 +120,22 @@ function Cafetales() {
         if (filtroEstado === "INACTIVOS") return !c.activo;
         return true;
       })
-      ?.filter(
-        (c) =>
-          (c.idCafetal + "").includes(busqueda) ||
-          (c.numParcela || "").toLowerCase().includes(busqueda.toLowerCase()) ||
-          (c.ubicacion || "").toLowerCase().includes(busqueda.toLowerCase()),
-      ) || [];
+      ?.filter((c) => {
+        // Si se eligió una sugerencia, filtrar exactamente por ese productor
+        if (productorFiltro) {
+          return c.productor?.idProductor === productorFiltro.idProductor;
+        }
+
+        return (
+          !q ||
+          (c.idCafetal + "").includes(q) ||
+          normalizar(c.numParcela).includes(q) ||
+          normalizar(c.ubicacion).includes(q) ||
+          normalizar(
+            `${c.productor?.nombre ?? ""} ${c.productor?.apellido ?? ""}`,
+          ).includes(q)
+        );
+      }) || [];
 
   // Productores activos para el combo. Si se edita un cafetal cuyo productor
   // quedó inactivo, se conserva en la lista para poder mostrarlo.
@@ -132,7 +149,7 @@ function Cafetales() {
   useEffect(() => {
     let cancelado = false;
 
-    fetch("http://localhost:8080/cafetales")
+    apiFetch("http://localhost:8080/cafetales")
       .then((res) => res.json())
       .then((data) => {
         if (!cancelado) setCafetales(data.sort((a, b) => a.idCafetal - b.idCafetal));
@@ -142,7 +159,7 @@ function Cafetales() {
         if (!cancelado) setLoading(false);
       });
 
-    fetch("http://localhost:8080/productores")
+    apiFetch("http://localhost:8080/productores")
       .then((res) => res.json())
       .then((data) => {
         if (!cancelado) setProductores(data);
@@ -189,7 +206,7 @@ function Cafetales() {
 
     const method = editarId ? "PUT" : "POST";
 
-    const res = await fetch(url, {
+    const res = await apiFetch(url, {
       method,
       headers: {
         "Content-Type": "application/json",
@@ -238,7 +255,7 @@ function Cafetales() {
 
       const method = activo ? "DELETE" : "PUT";
 
-      const res = await fetch(url, { method });
+      const res = await apiFetch(url, { method });
 
       if (!res.ok) throw new Error(`El servidor respondió ${res.status}.`);
 
@@ -303,12 +320,18 @@ function Cafetales() {
         <h2>Lista de Cafetales</h2>
 
         <div className="header-actions">
-          <input
-            type="text"
-            placeholder="Buscar cafetal..."
-            className="search-input"
+          <BuscadorProductores
+            productores={productores}
             value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
+            onChange={(texto) => {
+              setBusqueda(texto);
+              setProductorFiltro(null);
+            }}
+            onSelect={(p) => {
+              setBusqueda(`${p.nombre ?? ""} ${p.apellido ?? ""}`.trim());
+              setProductorFiltro(p);
+            }}
+            placeholder="Buscar cafetal o productor..."
           />
 
           <div className={`filtro-estado estado-${filtroEstado}`}>
@@ -372,16 +395,7 @@ function Cafetales() {
       {showForm && (
         <div className="modal-overlay">
           <div className="modal modal-cafetal">
-            <button
-              className="modal-close"
-              onClick={() => {
-                cancelarGeo();
-                ultimaAutoRef.current = "";
-                setShowForm(false);
-              }}
-            >
-              ×
-            </button>
+            
 
             <h2>{editarId ? "Editar Cafetal" : "Registrar Cafetal"}</h2>
 

@@ -8,6 +8,5 @@ public record ProcesoHistorialDTO(
         String tipoProceso,
         BigDecimal pesoResultante,
         LocalDateTime fecha,
-        String empleado,
-        String observaciones) {
+        String empleado) {
 }

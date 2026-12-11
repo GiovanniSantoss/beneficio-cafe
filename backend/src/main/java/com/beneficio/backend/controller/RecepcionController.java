@@ -28,6 +28,8 @@ import com.beneficio.backend.repository.LoteRepository;
 import com.beneficio.backend.repository.ProductorRepository;
 import com.beneficio.backend.repository.RecepcionRepository;
 import com.beneficio.backend.repository.UsuarioRepository;
+import com.beneficio.backend.security.SecurityUtils;
+import com.beneficio.backend.service.CalidadService;
 import com.beneficio.backend.service.InventarioService;
 
 @RestController
@@ -49,6 +51,8 @@ public class RecepcionController {
     private EmpleadoRepository empleadoRepository;
     @Autowired
     private InventarioService inventarioService;
+    @Autowired
+    private CalidadService calidadService;
 
     // ===== LISTAR =====
     @GetMapping
@@ -76,22 +80,17 @@ public class RecepcionController {
             throw new RuntimeException("El cafetal es obligatorio");
         }
 
-        if (recepcion.getUsuario() == null || recepcion.getUsuario().getIdUsuario() == null) {
-            throw new RuntimeException("El usuario es obligatorio");
-        }
-
         if (recepcion.getPesoInicial() == null 
             || recepcion.getPesoInicial().compareTo(BigDecimal.ZERO) <= 0) {
             throw new RuntimeException("El peso inicial debe ser mayor a 0");
         }
 
-        if (recepcion.getUbicacionPrincipal() == null
-                || recepcion.getUbicacionPrincipal().isBlank()) {
-            throw new RuntimeException("La ubicación principal es obligatoria");
-        }
-
         if (recepcion.getCalidadCafe() == null) {
             throw new RuntimeException("La calidad de café es obligatoria");
+        }
+
+        if (recepcion.getVarianteCafe() == null) {
+            throw new RuntimeException("La variante de café es obligatoria");
         }
 
         
@@ -105,9 +104,10 @@ public class RecepcionController {
                 recepcion.getCafetal().getIdCafetal()
         ).orElseThrow(() -> new RuntimeException("Cafetal no encontrado"));
 
-        Usuario usuarioBD = usuarioRepository.findById(
-                recepcion.getUsuario().getIdUsuario()
-        ).orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+        Long idUsuario = SecurityUtils.actual().idUsuario();
+
+        Usuario usuarioBD = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
 
         Empleado empleadoBD = null;
         if (recepcion.getEmpleado() != null
@@ -133,6 +133,8 @@ public class RecepcionController {
         nueva.setEmpleado(empleadoBD);
         nueva.setPesoInicial(recepcion.getPesoInicial());
         nueva.setCalidadCafe(recepcion.getCalidadCafe());
+        // La variante se captura en el modal y ya no se modifica después.
+        nueva.setVarianteCafe(recepcion.getVarianteCafe());
         nueva.setFechaHora(java.time.LocalDateTime.now());
         nueva.setActivo(true);
         nueva.setEstado("PENDIENTE");
@@ -150,11 +152,16 @@ public class RecepcionController {
 
         loteRepository.save(lote);
 
-        // ===== CREAR INVENTARIO INICIAL =====
-        inventarioService.crearParaLote(
+        // ===== REGISTRAR CALIDAD DE CEREZA =====
+        calidadService.registrarEnLote(
                 lote,
-                guardada.getPesoInicial(),
-                recepcion.getUbicacionPrincipal().trim());
+                com.beneficio.backend.model.EtapaCalidad.CEREZA,
+                guardada.getCalidadCafe(),
+                usuarioBD.getIdUsuario(),
+                null);
+
+        // ===== CREAR INVENTARIO INICIAL =====
+        inventarioService.crearParaLote(lote, guardada.getPesoInicial());
 
         return guardada;
     }
@@ -166,6 +173,7 @@ public class RecepcionController {
     }
 
    @PutMapping("/{id}")
+@Transactional
 public Recepcion actualizar(@PathVariable Long id, @RequestBody Recepcion datos) {
 
     Recepcion recepcion = recepcionRepository.findById(id)
@@ -175,8 +183,20 @@ public Recepcion actualizar(@PathVariable Long id, @RequestBody Recepcion datos)
         throw new RuntimeException("No puedes modificar una recepción cancelada");
     }
 
-    if (datos.getCalidadCafe() != null) {
+    if (datos.getCalidadCafe() != null
+            && datos.getCalidadCafe() != recepcion.getCalidadCafe()) {
+
         recepcion.setCalidadCafe(datos.getCalidadCafe());
+
+        loteRepository.findByRecepcionIdRecepcion(id).ifPresent(lote ->
+                calidadService.registrarEnLote(
+                        lote,
+                        com.beneficio.backend.model.EtapaCalidad.CEREZA,
+                        datos.getCalidadCafe(),
+                        recepcion.getUsuario() == null
+                                ? null
+                                : recepcion.getUsuario().getIdUsuario(),
+                        "Calidad actualizada desde recepción"));
     }
 
     return recepcionRepository.save(recepcion);

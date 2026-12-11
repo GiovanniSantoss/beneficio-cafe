@@ -66,3 +66,96 @@
 .login-box button:hover {
   background-color: #633d2a;
 }
+
+/* ===== AVISO DE SESIÓN ACTIVA ===== */
+
+.sesion-activa-modal {
+  width: 520px;
+}
+
+.sesion-activa-texto {
+  margin: 0 0 18px;
+  color: #52574f;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+.sesion-activa-info {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 18px;
+  padding: 16px;
+  margin-bottom: 22px;
+  border-radius: 10px;
+  background: #f7f5f0;
+}
+
+.sesion-activa-info span {
+  display: block;
+  margin-bottom: 2px;
+  color: #8a8f85;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.sesion-activa-info strong {
+  color: #2f332d;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sesion-activa-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.sesion-activa-acciones button {
+  width: auto;
+  padding: 11px 18px;
+  border: none;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sesion-activa-acciones .btn-cancel {
+  background: #e9e6df;
+  color: #4b4f48;
+}
+
+.sesion-activa-acciones .btn-cancel:hover {
+  background: #ddd9d0;
+}
+
+.sesion-activa-acciones .btn-primary {
+  background: #3e7039;
+  color: #ffffff;
+}
+
+.sesion-activa-acciones .btn-primary:hover {
+  background: #2d522a;
+}
+
+.sesion-activa-acciones button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 560px) {
+  .sesion-activa-info {
+    grid-template-columns: 1fr;
+  }
+
+  .sesion-activa-acciones {
+    flex-direction: column;
+  }
+
+  .sesion-activa-acciones button {
+    width: 100%;
+  }
+}

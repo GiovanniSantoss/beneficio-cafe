@@ -29,9 +29,6 @@ public class Inventario {
     @Column(name = "stock_actual", nullable = false, precision = 10, scale = 2)
     private BigDecimal stockActual;
 
-    @Column(name = "ubicacion", length = 100)
-    private String ubicacion;
-
     @Column(name = "fecha_actualizacion")
     private LocalDateTime fechaActualizacion;
 
@@ -62,14 +59,6 @@ public class Inventario {
 
     public void setStockActual(BigDecimal stockActual) {
         this.stockActual = stockActual;
-    }
-
-    public String getUbicacion() {
-        return ubicacion;
-    }
-
-    public void setUbicacion(String ubicacion) {
-        this.ubicacion = ubicacion;
     }
 
     public LocalDateTime getFechaActualizacion() {

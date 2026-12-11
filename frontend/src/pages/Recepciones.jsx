@@ -1,15 +1,30 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import TablaRecepciones from "../components/TablaRecepciones";
 import FiltroEstado from "../components/FiltroEstado";
 import ProductorComboBox from "../components/ProductorComboBox";
 import BuscadorProductores from "../components/BuscadorProductores";
+import SelectorCalidad from "../components/SelectorCalidad";
 import { normalizar } from "../utils/texto";
+import { apiFetch } from "../api/client";
+import { useAuth } from "../auth/useAuth";
+import { sileo } from "sileo";
+
+const API = "http://localhost:8080";
 
 function Recepciones() {
+  const { usuario } = useAuth();
+  const rol = String(usuario?.rol || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
+  const puedeCancelar = rol !== "recepcionista";
+
   const [recepciones, setRecepciones] = useState([]);
   const [productores, setProductores] = useState([]);
   const [cafetales, setCafetales] = useState([]);
   const [empleados, setEmpleados] = useState([]);
+  const [calidades, setCalidades] = useState([]);
 
   const [busqueda, setBusqueda] = useState("");
   // Productor elegido desde las sugerencias: filtra exacto por id
@@ -18,39 +33,35 @@ function Recepciones() {
   const [filtroEstado, setFiltroEstado] = useState("PENDIENTE");
 
   const [showForm, setShowForm] = useState(false);
-  //const [showFinalizar, setShowFinalizar] = useState(false);
-
-  //const [recepcionSeleccionada, setRecepcionSeleccionada] = useState(null);
-
-  //const [pesoFinalEdit, setPesoFinalEdit] = useState("");
-  //const [obsEdit, setObsEdit] = useState("");
 
   const [loading, setLoading] = useState(true);
 
   const estadoInicial = {
-  productor: { idProductor: "" },
-  cafetal: { idCafetal: "" },
-  empleado: { idEmpleado: "" },
-  pesoInicial: "",
-  ubicacionPrincipal: "",
-  calidadCafe: "BUENA",
-};
+    productor: { idProductor: "" },
+    cafetal: { idCafetal: "" },
+    empleado: { idEmpleado: "" },
+    pesoInicial: "",
+    calidadCafe: "BUENA",
+    varianteCafe: "",
+  };
 
   const [form, setForm] = useState(estadoInicial);
 
   //  CARGAR TODO
   const cargarTodo = async () => {
-    const [r, p, c, e] = await Promise.all([
-      fetch("http://localhost:8080/recepciones").then((r) => r.json()),
-      fetch("http://localhost:8080/productores").then((r) => r.json()),
-      fetch("http://localhost:8080/cafetales").then((r) => r.json()),
-      fetch("http://localhost:8080/empleados").then((r) => r.json()),
+    const [r, p, c, e, q] = await Promise.all([
+      apiFetch(`${API}/recepciones`).then((r) => r.json()),
+      apiFetch(`${API}/productores`).then((r) => r.json()),
+      apiFetch(`${API}/cafetales`).then((r) => r.json()),
+      apiFetch(`${API}/empleados`).then((r) => r.json()),
+      apiFetch(`${API}/calidad/lotes`).then((r) => r.json()),
     ]);
 
     setRecepciones(r);
     setProductores(p.filter((x) => x.activo));
     setCafetales(c.filter((x) => x.activo));
     setEmpleados(e.filter((x) => x.activo));
+    setCalidades(q);
   };
 
   useEffect(() => {
@@ -58,11 +69,12 @@ function Recepciones() {
 
     const cargar = async () => {
       try {
-        const [r, p, c, e] = await Promise.all([
-          fetch("http://localhost:8080/recepciones").then((r) => r.json()),
-          fetch("http://localhost:8080/productores").then((r) => r.json()),
-          fetch("http://localhost:8080/cafetales").then((r) => r.json()),
-          fetch("http://localhost:8080/empleados").then((r) => r.json()),
+        const [r, p, c, e, q] = await Promise.all([
+          apiFetch(`${API}/recepciones`).then((r) => r.json()),
+          apiFetch(`${API}/productores`).then((r) => r.json()),
+          apiFetch(`${API}/cafetales`).then((r) => r.json()),
+          apiFetch(`${API}/empleados`).then((r) => r.json()),
+          apiFetch(`${API}/calidad/lotes`).then((r) => r.json()),
         ]);
 
         if (!activo) return;
@@ -71,6 +83,7 @@ function Recepciones() {
         setProductores(p.filter((x) => x.activo));
         setCafetales(c.filter((x) => x.activo));
         setEmpleados(e.filter((x) => x.activo));
+        setCalidades(q);
 
         setLoading(false);
       } catch (error) {
@@ -84,6 +97,40 @@ function Recepciones() {
       activo = false;
     };
   }, []);
+
+  useEffect(() => {
+    const actualizarEmpleados = () => {
+      apiFetch(`${API}/empleados`)
+        .then((r) => r.json())
+        .then((e) => setEmpleados(e.filter((x) => x.activo)))
+        .catch((error) => console.error("Error cargando empleados:", error));
+    };
+
+    window.addEventListener(
+      "beneficio:empleados-actualizados",
+      actualizarEmpleados,
+    );
+
+    return () => {
+      window.removeEventListener(
+        "beneficio:empleados-actualizados",
+        actualizarEmpleados,
+      );
+    };
+  }, []);
+
+  //  CALIDAD POR RECEPCIÓN (el lote guarda el id de su recepción)
+  const calidadesPorRecepcion = useMemo(() => {
+    const mapa = new Map();
+
+    calidades.forEach((calidad) => {
+      if (calidad.idRecepcion != null) {
+        mapa.set(calidad.idRecepcion, calidad);
+      }
+    });
+
+    return mapa;
+  }, [calidades]);
 
   //  FILTRO CAFETALES
   const cafetalesFiltrados = cafetales.filter(
@@ -109,6 +156,7 @@ function Recepciones() {
           ).includes(q) ||
           normalizar(r.cafetal?.numParcela).includes(q) ||
           normalizar(r.cafetal?.ubicacion).includes(q) ||
+          normalizar(r.varianteCafe).includes(q) ||
           normalizar(
             `${r.empleado?.nombre ?? ""} ${r.empleado?.apellido ?? ""}`,
           ).includes(q)
@@ -125,49 +173,69 @@ function Recepciones() {
   //  GUARDAR RECEPCIÓN
   const handleGuardar = async () => {
     if (!form.empleado.idEmpleado) {
-      alert("Selecciona un empleado");
+      sileo.warning({
+        title: "Empleado requerido",
+        description: "Selecciona un empleado.",
+        position: "top-center",
+      });
       return;
     }
 
-    if (!form.ubicacionPrincipal.trim()) {
-      alert("Captura la ubicación principal del café");
+    if (!form.varianteCafe) {
+      sileo.warning({
+        title: "Variante requerida",
+        description: "Selecciona la variante del café.",
+        position: "top-center",
+      });
       return;
     }
 
     const body = {
-    productor: { idProductor: Number(form.productor.idProductor) },
-    cafetal: { idCafetal: Number(form.cafetal.idCafetal) },
-    usuario: { idUsuario: 1 },
-    empleado: { idEmpleado: Number(form.empleado.idEmpleado) },
-    pesoInicial: Number(form.pesoInicial),
-    ubicacionPrincipal: form.ubicacionPrincipal.trim(),
-    calidadCafe: form.calidadCafe,
-  };
+      productor: { idProductor: Number(form.productor.idProductor) },
+      cafetal: { idCafetal: Number(form.cafetal.idCafetal) },
+      empleado: { idEmpleado: Number(form.empleado.idEmpleado) },
+      pesoInicial: Number(form.pesoInicial),
+      calidadCafe: form.calidadCafe,
+      varianteCafe: form.varianteCafe,
+    };
 
-    const res = await fetch("http://localhost:8080/recepciones", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    try {
+      const res = await apiFetch(`${API}/recepciones`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
 
-    if (!res.ok) {
-      alert("No se pudo guardar la recepción. Revisa los datos e intenta de nuevo.");
-      return;
+      if (!res.ok) {
+        sileo.error({
+          title: "No se pudo guardar la recepción",
+          description: "Revisa los datos e intenta de nuevo.",
+          position: "top-center",
+        });
+        return;
+      }
+
+      await cargarTodo();
+      setShowForm(false);
+      setForm(estadoInicial);
+
+      sileo.success({
+        title: "Recepción registrada",
+        description: "La recepción se guardó correctamente.",
+        position: "top-center",
+      });
+    } catch (error) {
+      console.error("Error al guardar la recepción:", error);
+      sileo.error({
+        title: "Sin conexión",
+        description: "No se pudo conectar con el servidor.",
+        position: "top-center",
+      });
     }
-
-    await cargarTodo();
-    setShowForm(false);
-    setForm(estadoInicial);
   };
-
-  //  ABRIR FINALIZAR
-  
-
-  //  GUARDAR FINALIZACIÓN
-  
 
   const cancelarRecepcion = async (id) => {
-    await fetch(`http://localhost:8080/recepciones/${id}/cancelar`, {
+    await apiFetch(`${API}/recepciones/${id}/cancelar`, {
       method: "PUT",
     });
 
@@ -224,7 +292,9 @@ function Recepciones() {
       ) : (
         <TablaRecepciones
           recepciones={recepcionesFiltradas}
+          calidadesPorRecepcion={calidadesPorRecepcion}
           onCancelar={cancelarRecepcion}
+          puedeCancelar={puedeCancelar}
         />
       )}
 
@@ -289,36 +359,35 @@ function Recepciones() {
                 ))}
               </select>
 
-              <input
-                type="number"
-                placeholder="Peso inicial"
-                value={form.pesoInicial}
-                onChange={(e) =>
-                  setForm({ ...form, pesoInicial: e.target.value })
-                }
-              />
+              <div className="campo-doble">
+                <input
+                  type="number"
+                  placeholder="Peso inicial"
+                  value={form.pesoInicial}
+                  onChange={(e) =>
+                    setForm({ ...form, pesoInicial: e.target.value })
+                  }
+                />
 
-              <input
-                type="text"
-                placeholder="Ubicación principal (ej. Almacén principal)"
-                value={form.ubicacionPrincipal}
-                onChange={(e) =>
-                  setForm({ ...form, ubicacionPrincipal: e.target.value })
-                }
-              />
+                <select
+                  value={form.varianteCafe}
+                  aria-label="Variante del café"
+                  title="Variante del café"
+                  onChange={(e) =>
+                    setForm({ ...form, varianteCafe: e.target.value })
+                  }
+                >
+                  <option value="">Variante</option>
+                  <option value="ARABICA">Arábica</option>
+                  <option value="ROBUSTA">Robusta</option>
+                </select>
+              </div>
 
-              
-
-              <select
+              <SelectorCalidad
+                label="Calidad de la cereza"
                 value={form.calidadCafe}
-                onChange={(e) =>
-                  setForm({ ...form, calidadCafe: e.target.value })
-                }
-                aria-label="Calidad de café"
-              >
-                <option value="BUENA">Buena</option>
-                <option value="BAJA">Baja</option>
-              </select>
+                onChange={(calidadCafe) => setForm({ ...form, calidadCafe })}
+              />
 
               <div className="form-actions">
                 <button type="submit" className="btn-primary">
@@ -336,8 +405,6 @@ function Recepciones() {
           </div>
         </div>
       )}
-
-      
     </div>
   );
 }

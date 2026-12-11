@@ -348,6 +348,18 @@
   box-shadow: 0 0 0 2px rgba(111,78,55,0.25) !important;
 }
 
+/* Peso inicial + variante en la misma fila: el modal conserva su alto */
+.form-recepcion .campo-doble {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.form-recepcion .campo-doble > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 
 /* ===== CENTRAR BOTON DETALLE ===== */
 
@@ -439,4 +451,147 @@
   background: transparent;
   color: #b8743c;
   font-weight: 700;
+}
+
+/* =====================================================
+   MODAL DE DETALLE COMPACTO
+   Variante usada por Procesos y Recepciones.
+   No altera la .detalle-card base de otros módulos.
+===================================================== */
+
+.detalle-card.detalle-modal {
+  width: 620px;
+  max-width: 92vw;
+  max-height: 86vh;
+  padding: 22px 24px;
+
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.detalle-modal-cabecera {
+  flex: 0 0 auto;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.detalle-modal-cabecera h2 {
+  margin: 0;
+  padding: 0;
+  font-size: 18px;
+  color: #0f172a;
+}
+
+.detalle-modal-cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+
+  margin-top: 14px;
+  padding-right: 6px;
+
+  overflow-y: auto;
+}
+
+.detalle-modal-cuerpo .detalle-grid {
+  margin-top: 0;
+  gap: 12px;
+}
+
+.detalle-modal-cuerpo .detalle-grid div {
+  padding: 10px 12px;
+}
+
+.detalle-modal-cuerpo .detalle-subtitulo {
+  margin: 16px 0 8px;
+}
+
+.detalle-modal-cuerpo .panel-calidad {
+  padding: 12px 14px;
+  gap: 12px;
+}
+
+.detalle-modal-footer {
+  flex: 0 0 auto;
+
+  display: flex;
+  justify-content: center;
+
+  padding-top: 14px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.detalle-modal-footer .btn-cerrar-detalle {
+  margin: 0;
+}
+
+/* Secciones colapsables: historial y corrección */
+
+.detalle-seccion {
+  margin-top: 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.detalle-seccion > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  padding: 10px 14px;
+
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.detalle-seccion > summary::-webkit-details-marker {
+  display: none;
+}
+
+.detalle-seccion > summary::before {
+  content: "▸";
+  color: #94a3b8;
+  font-size: 12px;
+  transition: transform 0.15s ease;
+}
+
+.detalle-seccion[open] > summary {
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.detalle-seccion[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.detalle-seccion-contenido {
+  padding: 12px 14px 14px;
+}
+
+.detalle-seccion .reevaluacion-calidad {
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+@media (max-width: 560px) {
+  .detalle-card.detalle-modal {
+    padding: 18px;
+  }
+
+  .detalle-modal-cuerpo .detalle-grid {
+    grid-template-columns: 1fr;
+  }
 }

@@ -334,6 +334,9 @@
   border-radius: 8px;
   font-weight: 600;
   font-size: 14px;
+  /* La regla global .btn-details agrega 5px a la izquierda; en la columna
+     Acciones eso descuadra el centrado, asi que se anula solo aqui. */
+  margin-left: 0;
 }
 
 /* ===== SOLO PROCESOS: IGUALAR "VER MAS" A "PROCESAR" =====
@@ -362,6 +365,7 @@
    Productores, Cafetales y Recepciones. */
 
 .filtro-estado.filtro-dinamico {
+  gap: 0;
   width: calc(var(--cols) * 105px);
   max-width: 100%;
 }
@@ -370,6 +374,7 @@
    columnas, de modo que el paso equivale exactamente a una columna:
    ancho del indicador + 8px = (100% - 8px) / --cols. */
 .filtro-estado.filtro-dinamico::before {
+  left: 8px;
   width: calc((100% - 8px) / var(--cols) - 8px);
   transform: translateX(calc((100% + 8px) * var(--i, 0)));
 }

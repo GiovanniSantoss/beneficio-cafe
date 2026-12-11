@@ -1,3 +1,7 @@
+import CalidadBadge from "./CalidadBadge";
+import { descripcionCafetal, identificadorCafetal } from "../utils/cafetal";
+import { codigoVariante, nombreVariante } from "../utils/varianteCafe";
+
 const formatoKg = (valor) =>
   Number(valor ?? 0).toLocaleString("es-MX", {
     minimumFractionDigits: 0,
@@ -52,8 +56,9 @@ export default function TablaInventario({ items, onVerDetalle }) {
             <th>Productor</th>
             <th>Cafetal</th>
             <th>Etapa</th>
+            <th className="th-variante">Variante</th>
+            <th>Calidad</th>
             <th>Kg</th>
-            <th>Ubicación</th>
             <th>Estado</th>
             <th>Actualización</th>
             <th>Acciones</th>
@@ -78,22 +83,47 @@ export default function TablaInventario({ items, onVerDetalle }) {
                 </td>
 
                 <td>
-                  {item.cafetal
-                    ? `Parcela ${item.cafetal.numParcela} · ${item.cafetal.ubicacion}`
-                    : "—"}
-                </td>
-
-                <td>
                   <span
-                    className={`badge-etapa ${(item.estadoCafe ?? "").toLowerCase()}`}
+                    className="celda-cafetal"
+                    title={descripcionCafetal(item.cafetal)}
+                    aria-label={descripcionCafetal(item.cafetal)}
                   >
-                    {item.estadoCafe}
+                    {identificadorCafetal(item.cafetal)}
                   </span>
                 </td>
 
-                <td>{formatoKg(item.stockActual)}</td>
+                <td>
+                  <span className="celda-etapa">
+                    <span
+                      className={`badge-etapa ${(item.estadoCafe ?? "").toLowerCase()}`}
+                    >
+                      {item.estadoCafe}
+                    </span>
+                  </span>
+                </td>
 
-                <td>{item.ubicacion || "Sin ubicación"}</td>
+                <td className="td-variante">
+                  {item.recepcion?.varianteCafe ? (
+                    <span
+                      className="badge-variedad"
+                      title={`Café ${nombreVariante(item.recepcion.varianteCafe)}`}
+                      aria-label={`Café ${nombreVariante(item.recepcion.varianteCafe)}`}
+                    >
+                      {codigoVariante(item.recepcion.varianteCafe)}
+                    </span>
+                  ) : (
+                    "—"
+                  )}
+                </td>
+
+                <td>
+                  <CalidadBadge
+                    valor={item.calidad?.calidadFinal}
+                    estado={item.calidad?.estadoCalidad}
+                  />
+                </td>
+
+                <td>{formatoKg(item.stockActual)}</td>
 
                 <td>
                   <span className={`badge-estado ${estado.clase}`}>
@@ -103,13 +133,15 @@ export default function TablaInventario({ items, onVerDetalle }) {
 
                 <td>{formatoFecha(item.fechaActualizacion)}</td>
 
-                <td className="actions">
-                  <button
-                    className="btn-details"
-                    onClick={() => onVerDetalle(item.idLote)}
-                  >
-                    Ver detalle
-                  </button>
+                <td className="td-acciones-inventario">
+                  <div className="acciones-inventario">
+                    <button
+                      className="btn-details"
+                      onClick={() => onVerDetalle(item.idLote)}
+                    >
+                      Ver detalle
+                    </button>
+                  </div>
                 </td>
               </tr>
             );

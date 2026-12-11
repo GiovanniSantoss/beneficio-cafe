@@ -1,0 +1,326 @@
+/* ===== Calidad del café por etapas (CEREZA / PERGAMINO / ORO) ===== */
+
+/* ---------- Badges ---------- */
+
+.badge-calidad {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.badge-calidad.buena {
+  background: #e6f4ea;
+  color: #2e7d32;
+}
+
+.badge-calidad.regular {
+  background: #fff8e1;
+  color: #b26a00;
+}
+
+.badge-calidad.pendiente {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.badge-calidad.sin-evaluar {
+  background: #fff;
+  color: #c62828;
+  border: 1px solid #f5b5b5;
+}
+
+/* ---------- Panel de calidad del lote ---------- */
+
+.panel-calidad {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fbfcfe;
+}
+
+.calidad-pasos {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.calidad-paso {
+  flex: 1 1 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.calidad-paso.evaluada {
+  border-color: #cfe5d3;
+}
+
+.calidad-paso.futura {
+  opacity: 0.6;
+  background: #f8fafc;
+}
+
+.calidad-paso-sin {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.calidad-paso-nombre {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #475569;
+}
+
+.calidad-paso-fecha {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.calidad-flecha {
+  align-self: center;
+  color: #cbd5e1;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.calidad-final {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px dashed #e2e8f0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+
+/* ---------- Historial ---------- */
+
+.calidad-historial-bloque {
+  border-top: 1px dashed #e2e8f0;
+  padding-top: 12px;
+}
+
+.calidad-historial-titulo {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  margin-bottom: 10px;
+}
+
+.calidad-historial {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.calidad-historial li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid #eef2f6;
+  font-size: 12px;
+}
+
+.calidad-historial-etapa {
+  min-width: 80px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.calidad-historial-fecha {
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.calidad-historial-usuario {
+  color: #475569;
+}
+
+.calidad-historial-obs {
+  flex-basis: 100%;
+  color: #94a3b8;
+  font-style: italic;
+}
+
+/* ---------- Selector Buena / Regular ---------- */
+
+.selector-calidad {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.selector-calidad-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.selector-calidad-opciones {
+  display: inline-flex;
+  gap: 8px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #eef2f6;
+  align-self: flex-start;
+}
+
+.selector-calidad-opcion {
+  min-width: 96px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.selector-calidad-opcion:hover:not(:disabled) {
+  color: #1f2937;
+}
+
+.selector-calidad-opcion.activa {
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+}
+
+.selector-calidad-opcion.activa.buena {
+  color: #2e7d32;
+}
+
+.selector-calidad-opcion.activa.regular {
+  color: #b26a00;
+}
+
+.selector-calidad-opcion:focus-visible {
+  outline: 2px solid #2d5a27;
+  outline-offset: 2px;
+}
+
+.selector-calidad-opcion:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ---------- Formulario de reevaluación (detalle ORO) ---------- */
+
+.reevaluacion-calidad {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 16px 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.reevaluacion-calidad h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.reevaluacion-calidad .form-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.reevaluacion-calidad select {
+  padding: 9px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+  color: #334155;
+  align-self: flex-start;
+  min-width: 180px;
+}
+
+.reevaluacion-calidad textarea {
+  width: 100%;
+  min-height: 64px;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  color: #334155;
+}
+
+.reevaluacion-calidad textarea:focus {
+  outline: none;
+  border-color: #2d5a27;
+  box-shadow: 0 0 0 3px rgba(45, 90, 39, 0.12);
+}
+
+.reevaluacion-aviso {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.reevaluacion-error {
+  font-size: 12px;
+  color: #b91c1c;
+}
+
+/* ---------- Celda de calidad en tablas ---------- */
+
+.celda-calidad {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+
+.celda-calidad-detalle {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+@media (max-width: 560px) {
+  .calidad-pasos {
+    flex-direction: column;
+  }
+
+  .calidad-flecha {
+    display: none;
+  }
+
+  .selector-calidad-opciones {
+    width: 100%;
+  }
+
+  .selector-calidad-opcion {
+    flex: 1;
+  }
+}

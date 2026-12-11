@@ -1,5 +1,7 @@
 package com.beneficio.backend.model;
 
+import java.time.LocalDateTime;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jakarta.persistence.Column;
@@ -36,6 +38,18 @@ public class Usuario {
 
     @Column(name = "activo")
     private Boolean activo;
+
+    @Column(name = "fecha_creacion")
+    private LocalDateTime fechaCreacion;
+
+    @Column(name = "fecha_baja")
+    private LocalDateTime fechaBaja;
+
+    @Column(name = "motivo_baja", length = 120)
+    private String motivoBaja;
+
+    @Column(name = "eliminado_por")
+    private Long eliminadoPor;
 
     // getters y setters
 
@@ -93,5 +107,37 @@ public class Usuario {
 
     public void setActivo(Boolean activo) {
         this.activo = activo;
+    }
+
+    public LocalDateTime getFechaCreacion() {
+        return fechaCreacion;
+    }
+
+    public void setFechaCreacion(LocalDateTime fechaCreacion) {
+        this.fechaCreacion = fechaCreacion;
+    }
+
+    public LocalDateTime getFechaBaja() {
+        return fechaBaja;
+    }
+
+    public void setFechaBaja(LocalDateTime fechaBaja) {
+        this.fechaBaja = fechaBaja;
+    }
+
+    public String getMotivoBaja() {
+        return motivoBaja;
+    }
+
+    public void setMotivoBaja(String motivoBaja) {
+        this.motivoBaja = motivoBaja;
+    }
+
+    public Long getEliminadoPor() {
+        return eliminadoPor;
+    }
+
+    public void setEliminadoPor(Long eliminadoPor) {
+        this.eliminadoPor = eliminadoPor;
     }
 }

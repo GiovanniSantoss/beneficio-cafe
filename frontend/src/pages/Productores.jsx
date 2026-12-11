@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
 import { sileo } from "sileo";
 import TablaProductores from "../components/TablaProductores";
+import BuscadorProductores from "../components/BuscadorProductores";
+import { apiFetch } from "../api/client";
+import { normalizar } from "../utils/texto";
 
 function Productores() {
   const [productores, setProductores] = useState([]);
   const [busqueda, setBusqueda] = useState("");
+  // Productor elegido desde las sugerencias: filtra exacto por id
+  const [productorFiltro, setProductorFiltro] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [editarId, setEditarId] = useState(null);
@@ -27,6 +32,8 @@ function Productores() {
 
   const [formProductor, setFormProductor] = useState(estadoInicial);
 
+  const q = normalizar(busqueda).trim();
+
   const productoresFiltrados =
     productores
       ?.filter((p) => {
@@ -35,17 +42,24 @@ function Productores() {
         return true; // TODOS
       })
 
-      ?.filter(
-        (p) =>
-          (p.idProductor + "").includes(busqueda) ||
-          (p.nombre || "").toLowerCase().includes(busqueda.toLowerCase()) ||
-          (p.apellido || "").toLowerCase().includes(busqueda.toLowerCase()) ||
-          (p.rfc || "").toLowerCase().includes(busqueda.toLowerCase()),
-      ) || [];
+      ?.filter((p) => {
+        // Si se eligió una sugerencia, filtrar exactamente por ese productor
+        if (productorFiltro) {
+          return p.idProductor === productorFiltro.idProductor;
+        }
+
+        return (
+          !q ||
+          (p.idProductor + "").includes(q) ||
+          normalizar(`${p.nombre ?? ""} ${p.apellido ?? ""}`).includes(q) ||
+          normalizar(p.rfc).includes(q) ||
+          normalizar(p.telefono).includes(q)
+        );
+      }) || [];
 
   const cargarProductores = async () => {
     try {
-      const res = await fetch("http://localhost:8080/productores");
+      const res = await apiFetch("http://localhost:8080/productores");
 
       const data = await res.json();
 
@@ -104,7 +118,7 @@ function Productores() {
 
     const method = editarId ? "PUT" : "POST";
 
-    const res = await fetch(url, {
+    const res = await apiFetch(url, {
       method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -151,7 +165,7 @@ function Productores() {
     const reactivando = target ? !target.activo : false;
 
     const ejecutar = async () => {
-      const res = await fetch(`http://localhost:8080/productores/${id}`, {
+      const res = await apiFetch(`http://localhost:8080/productores/${id}`, {
         method: "DELETE",
       });
 
@@ -197,12 +211,18 @@ function Productores() {
         <h2>Lista de Productores</h2>
 
         <div className="header-actions">
-          <input
-            type="text"
-            placeholder="Buscar productor..."
-            className="search-input"
+          <BuscadorProductores
+            productores={productores}
             value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
+            onChange={(texto) => {
+              setBusqueda(texto);
+              setProductorFiltro(null);
+            }}
+            onSelect={(p) => {
+              setBusqueda(`${p.nombre ?? ""} ${p.apellido ?? ""}`.trim());
+              setProductorFiltro(p);
+            }}
+            placeholder="Buscar productor..."
           />
 
           <div className={`filtro-estado estado-${filtroEstado}`}>
@@ -262,13 +282,7 @@ function Productores() {
       {showForm && (
         <div className="modal-overlay">
           <div className="modal">
-            <button
-              className="modal-close"
-              type="button"
-              onClick={() => setShowForm(false)}
-            >
-              ×
-            </button>
+            
 
             <h2>{editarId ? "Editar Productor" : "Registrar Productor"}</h2>
 
@@ -286,7 +300,7 @@ function Productores() {
                 "telefono",
                 "comunidad",
                 "localidad",
-                "estado",
+                "entidad federativa",
               ].map((campo) => (
                 <div key={campo}>
                   <input
